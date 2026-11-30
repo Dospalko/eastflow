@@ -569,7 +569,7 @@ export function Process3DScene() {
                 <span className="font-mono-code text-[11px] uppercase tracking-wider text-[#7a7d6e]">
                   {current.tag}
                 </span>
-                <h3 className="text-base font-medium text-[#141413] mt-0.5">{current.name}</h3>
+                <h2 className="text-base font-medium text-[#141413] mt-0.5">{current.name}</h2>
               </div>
               <span className="rounded bg-[#87f700] px-2 py-0.5 font-mono-code text-[11px] font-medium text-[#141413]">
                 OVERENÉ

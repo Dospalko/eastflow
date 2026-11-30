@@ -323,7 +323,10 @@ export default function HomePage() {
         </section>
 
         {/* 4-Column Enterprise Readiness Strip */}
-        <section className="border-b border-[#d4d4cc]">
+        <section aria-labelledby="enterprise-heading" className="border-b border-[#d4d4cc]">
+          <h2 id="enterprise-heading" className="sr-only">
+            Štandardy bezpečnosti a spolupráce
+          </h2>
           <div className="mx-auto max-w-[1440px] grid sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#d4d4cc]">
             <div className="p-6 sm:p-8 space-y-2">
               <span className="font-mono-code text-xs text-[#7a7d6e]">01</span>
@@ -416,8 +419,8 @@ export default function HomePage() {
                 Právne
               </h3>
               <ul className="space-y-2.5 text-white/85">
-                <li><Link href="/privacy" className="hover:text-[#87f700]">Ochrana údajov</Link></li>
-                <li><Link href="/terms" className="hover:text-[#87f700]">Podmienky spolupráce</Link></li>
+                <li><Link href="/privacy/" className="hover:text-[#87f700]">Ochrana údajov</Link></li>
+                <li><Link href="/terms/" className="hover:text-[#87f700]">Podmienky spolupráce</Link></li>
               </ul>
             </div>
             <div className="space-y-3">

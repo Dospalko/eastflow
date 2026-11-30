@@ -78,6 +78,8 @@ body {
 
 .btn-lime:hover {
   background: var(--lime-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px -4px rgba(20, 20, 19, 0.25);
 }
 
 .btn-stone {
@@ -88,6 +90,7 @@ body {
   min-height: 44px;
   padding: 0 20px;
   border-radius: 6px;
+  border: 1px solid transparent;
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-mono), ui-monospace, monospace;
@@ -95,12 +98,14 @@ body {
   font-size: 13px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  transition: background-color 140ms ease;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
   cursor: pointer;
 }
 
 .btn-stone:hover {
   background: #dfdfd8;
+  border-color: var(--line);
+  transform: translateY(-1px);
 }
 
 .field-input {
