@@ -351,8 +351,9 @@ export function AnimateStoryCanvas() {
       const u = Math.min(w, h) / 360;
 
       // Determine current beat (0..3) and local beat time
-      const beatIdx = Math.min(3, Math.floor(t / 4));
-      const localT = t - beatIdx * 4;
+      const safeT = Math.max(0, t % 16.0);
+      const beatIdx = Math.max(0, Math.min(3, Math.floor(safeT / 4)));
+      const localT = Math.max(0, safeT - beatIdx * 4);
 
       // Top architectural frame bar inside canvas
       ctx.fillStyle = '#f4f4f0';
@@ -625,14 +626,14 @@ export function AnimateStoryCanvas() {
     };
 
     const tick = (now: number) => {
-      const dt = Math.min(0.1, (now - lastTs) / 1000);
+      const dt = Math.max(0, Math.min(0.1, (now - lastTs) / 1000));
       lastTs = now;
 
       if (playingRef.current) {
         timeRef.current = (timeRef.current + dt) % 16.0;
       }
 
-      const currentBeat = Math.min(3, Math.floor(timeRef.current / 4));
+      const currentBeat = Math.max(0, Math.min(3, Math.floor(timeRef.current / 4)));
       if (currentBeat !== lastBeatSoundRef.current) {
         lastBeatSoundRef.current = currentBeat;
         setActiveBeat(currentBeat);
