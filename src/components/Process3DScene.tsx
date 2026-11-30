@@ -145,8 +145,6 @@ export function Process3DScene() {
     const container = canvasHostRef.current;
     if (!container) return;
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x161615);
 
@@ -386,6 +384,8 @@ export function Process3DScene() {
 
     restartRef.current = () => {
       startTime = performance.now();
+      setStageCounts([0, 0, 0, 0]);
+      setPhaseLabel('1. STAVBA MODELU Z PÔDORYSU (WHITE CLAY)');
     };
 
     let pointerX = 0;
@@ -414,14 +414,14 @@ export function Process3DScene() {
 
     const animate = (now: number) => {
       frameId = requestAnimationFrame(animate);
-      const elapsed = reducedMotion ? 8.0 : (now - startTime) / 1000;
+      const elapsed = (now - startTime) / 1000;
 
       // 1. Camera spiral: opens top-down on the 2D blueprint sketch, then spirals down into isometric 3D
       const camK = Math.min(1, Math.max(0, (elapsed - 0.15) / 4.6));
       const smoothK = camK * camK * (3 - 2 * camK);
-      const polar = 0.08 + smoothK * 0.82; // from almost top-down (0.08 rad) to isometric
+      const polar = 0.08 + smoothK * 0.78; // from almost top-down (0.08 rad) to isometric
       const azim = -0.35 + smoothK * 0.55 + pointerX * 0.18;
-      const dist = 8.4 - smoothK * 0.6;
+      const dist = 10.6 - smoothK * 0.9;
 
       camera.position.set(
         Math.sin(azim) * Math.sin(polar) * dist,
@@ -476,7 +476,7 @@ export function Process3DScene() {
       const showPulses = elapsed > T_WAVE + 0.5;
       livePulses.forEach((lp) => {
         lp.mesh.visible = showPulses;
-        if (showPulses && !reducedMotion) {
+        if (showPulses) {
           lp.p = (lp.p + 0.008) % 1;
           lp.curve.getPoint(lp.p, lp.mesh.position);
         }
@@ -620,7 +620,7 @@ export function Process3DScene() {
             />
 
             {/* Nyxera0x/blueprint HUD Parts Counter Card (top-left overlay) */}
-            <div className="pointer-events-none absolute left-3 top-3 w-[230px] rounded-xl bg-[#0e1014]/80 backdrop-blur-md border border-white/10 p-3 text-white">
+            <div className="pointer-events-none absolute left-2.5 top-2.5 w-[205px] rounded-xl bg-[#0e1014]/80 backdrop-blur-md border border-white/10 p-2.5 text-white">
               <div className="font-mono-code text-[10px] font-semibold tracking-wider text-white/90">
                 PREVÁDZKA · KOŠICE
               </div>
