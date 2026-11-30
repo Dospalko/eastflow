@@ -3,6 +3,23 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 
+interface StageDef {
+  id: string;
+  label: string;
+  colorHex: string;
+  colorNum: number;
+  total: number;
+}
+
+const STAGES: StageDef[] = [
+  { id: 'warehouse', label: 'Konštrukcia a sklad', colorHex: '#f59e0b', colorNum: 0xf59e0b, total: 48 },
+  { id: 'office', label: 'Prevádzka a obchod', colorHex: '#38bdf8', colorNum: 0x38bdf8, total: 52 },
+  { id: 'erp', label: 'Serverovňa a ERP', colorHex: '#10b981', colorNum: 0x10b981, total: 44 },
+  { id: 'ai', label: 'AI jadro a prepojenia', colorHex: '#87f700', colorNum: 0x87f700, total: 40 },
+];
+
+const TOTAL_PARTS = STAGES.reduce((acc, s) => acc + s.total, 0);
+
 interface Scenario {
   id: string;
   code: string;
@@ -11,7 +28,6 @@ interface Scenario {
   sourceDoc: string;
   extractedFields: { k: string; v: string; status: string }[];
   resultNote: string;
-  speed: number;
 }
 
 const SCENARIOS: Scenario[] = [
@@ -28,7 +44,6 @@ const SCENARIOS: Scenario[] = [
       { k: 'Kontrola sumy', v: '2 287,20 € (zhoda s OBJ-2026-118)', status: 'PASS' },
     ],
     resultNote: 'Príjemka pripravená na zápis do ERP po 1-klikovom schválení skladníkom.',
-    speed: 0.007,
   },
   {
     id: 'crm',
@@ -43,7 +58,6 @@ const SCENARIOS: Scenario[] = [
       { k: 'Návrh ponuky', v: '6 400 € bez DPH · koncept odpovede v pošte', status: 'PRIPRAVENÉ' },
     ],
     resultNote: 'Obchodník len skontroluje vypočítanú maržu a odošle hotovú ponuku.',
-    speed: 0.0095,
   },
   {
     id: 'sop',
@@ -58,20 +72,74 @@ const SCENARIOS: Scenario[] = [
       { k: 'Výstup', v: 'Predvyplnený 8D report #SZ-114', status: 'VYGENEROVANÉ' },
     ],
     resultNote: 'Beží výhradne na vašom internom serveri bez odosielania dát mimo firmu.',
-    speed: 0.0055,
   },
 ];
+
+function createBlueprintTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 768;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    // Paper ground
+    ctx.fillStyle = '#ecebe4';
+    ctx.fillRect(0, 0, 1024, 768);
+
+    // Fine millimetre grid
+    ctx.strokeStyle = 'rgba(20, 20, 19, 0.06)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= 1024; x += 32) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, 768);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= 768; y += 32) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(1024, y);
+      ctx.stroke();
+    }
+
+    // Major architectural floor plan walls (pen sketch style)
+    ctx.strokeStyle = 'rgba(20, 20, 19, 0.48)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(96, 96, 832, 576);
+
+    // Zone dividers
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(416, 96);
+    ctx.lineTo(416, 672);
+    ctx.moveTo(672, 96);
+    ctx.lineTo(672, 672);
+    ctx.moveTo(416, 384);
+    ctx.lineTo(672, 384);
+    ctx.stroke();
+
+    // Dimension lines & labels
+    ctx.fillStyle = 'rgba(20, 20, 19, 0.55)';
+    ctx.font = '500 20px monospace';
+    ctx.fillText('24.0 m · SKICA PREVÁDZKY', 410, 68);
+    ctx.fillText('01 SKLAD', 140, 145);
+    ctx.fillText('02 OBCHOD & TÍM', 445, 145);
+    ctx.fillText('04 AI JADRO', 455, 430);
+    ctx.fillText('03 SERVER & ERP', 700, 145);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = 4;
+  return tex;
+}
 
 export function Process3DScene() {
   const canvasHostRef = useRef<HTMLDivElement>(null);
   const [activeId, setActiveId] = useState<string>('erp');
-  const speedRef = useRef<number>(SCENARIOS[0].speed);
+  const [stageCounts, setStageCounts] = useState<number[]>([0, 0, 0, 0]);
+  const [phaseLabel, setPhaseLabel] = useState<string>('STAVBA Z PÔDORYSU');
+  const restartRef = useRef<(() => void) | null>(null);
 
   const current = SCENARIOS.find((s) => s.id === activeId) ?? SCENARIOS[0];
-
-  useEffect(() => {
-    speedRef.current = current.speed;
-  }, [current]);
+  const placedTotal = stageCounts.reduce((a, b) => a + b, 0);
 
   useEffect(() => {
     const container = canvasHostRef.current;
@@ -82,12 +150,10 @@ export function Process3DScene() {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x161615);
 
-    const width = container.clientWidth || 380;
-    const height = container.clientHeight || 340;
+    const width = container.clientWidth || 520;
+    const height = container.clientHeight || 420;
 
-    const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 100);
-    camera.position.set(0, 1.5, 7.6);
-    camera.lookAt(0, 0, 0);
+    const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -98,139 +164,237 @@ export function Process3DScene() {
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
-    const ambient = new THREE.AmbientLight(0xffffff, 1.1);
+    const ambient = new THREE.AmbientLight(0xffffff, 1.15);
     scene.add(ambient);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.3);
-    keyLight.position.set(4, 7, 5);
-    scene.add(keyLight);
+    const sun = new THREE.DirectionalLight(0xfffdf8, 1.55);
+    sun.position.set(5, 9, 6);
+    sun.castShadow = true;
+    sun.shadow.mapSize.width = 1024;
+    sun.shadow.mapSize.height = 1024;
+    scene.add(sun);
 
-    const rootGroup = new THREE.Group();
-    scene.add(rootGroup);
+    const fill = new THREE.DirectionalLight(0xdbeafe, 0.55);
+    fill.position.set(-6, 4, -4);
+    scene.add(fill);
 
-    // Architectural wireframe + lime node materials (matching momentic's isometric wireframe look)
-    const darkBoxMat = new THREE.MeshStandardMaterial({
-      color: 0x222220,
-      roughness: 0.4,
-      metalness: 0.1,
+    const world = new THREE.Group();
+    scene.add(world);
+
+    // 1. Blueprint Paper Plane on the desk (Nyxera0x/blueprint rule: "The film opens on the input: the sketch as a textured plane")
+    const bpTex = createBlueprintTexture();
+    const bpGeo = new THREE.PlaneGeometry(7.2, 5.4);
+    const bpMat = new THREE.MeshStandardMaterial({
+      map: bpTex,
+      roughness: 0.85,
+      metalness: 0.02,
     });
-    const wireGrayMat = new THREE.LineBasicMaterial({
-      color: 0x52524c,
-      transparent: true,
-      opacity: 0.9,
-    });
-    const wireLimeMat = new THREE.LineBasicMaterial({
-      color: 0x87f700,
-      transparent: true,
-      opacity: 0.95,
-    });
-    const coreMat = new THREE.MeshStandardMaterial({
-      color: 0x1d1d1b,
-      roughness: 0.3,
-      metalness: 0.2,
-    });
+    const bpMesh = new THREE.Mesh(bpGeo, bpMat);
+    bpMesh.rotation.x = -Math.PI / 2;
+    bpMesh.receiveShadow = true;
+    world.add(bpMesh);
+
+    const disposables: { dispose: () => void }[] = [bpTex, bpGeo, bpMat];
+
+    // Part registry for stage-by-stage self-building assembly
+    interface BuildPart {
+      mesh: THREE.Mesh;
+      mat: THREE.MeshStandardMaterial;
+      stage: number;
+      tLand: number;
+      targetY: number;
+      targetScale: THREE.Vector3;
+      finalColor: THREE.Color;
+      stageColor: THREE.Color;
+      radialDist: number;
+    }
+
+    const parts: BuildPart[] = [];
+    const clayColor = new THREE.Color(0xf6f5f0);
+
+    function addPart(
+      geo: THREE.BufferGeometry,
+      x: number,
+      y: number,
+      z: number,
+      sx: number,
+      sy: number,
+      sz: number,
+      stage: number,
+      orderInStage: number,
+      stageTotal: number,
+      finalHex: number
+    ) {
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xf6f5f0,
+        roughness: 0.38,
+        metalness: 0.08,
+      });
+      disposables.push(mat);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.position.set(x, y + 1.8, z);
+      mesh.scale.set(0.001, 0.001, 0.001);
+      world.add(mesh);
+
+      // Stage windows: stage 0: 0.4..1.5s, stage 1: 1.5..2.6s, stage 2: 2.6..3.7s, stage 3: 3.7..4.7s
+      const tStart = 0.35 + stage * 1.05;
+      const tLand = tStart + (orderInStage / Math.max(1, stageTotal)) * 0.95;
+
+      parts.push({
+        mesh,
+        mat,
+        stage,
+        tLand,
+        targetY: y,
+        targetScale: new THREE.Vector3(sx, sy, sz),
+        finalColor: new THREE.Color(finalHex),
+        stageColor: new THREE.Color(STAGES[stage].colorNum),
+        radialDist: Math.hypot(x, z),
+      });
+    }
+
+    const unitBox = new THREE.BoxGeometry(1, 1, 1);
+    const unitCyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 16);
+    const unitOct = new THREE.OctahedronGeometry(0.55, 0);
+    disposables.push(unitBox, unitCyl, unitOct);
+
+    // STAGE 0: Warehouse & Perimeter Structure (48 parts)
+    let s0 = 0;
+    // 12 perimeter columns
+    for (let ix = 0; ix < 4; ix++) {
+      for (let iz = 0; iz < 3; iz++) {
+        const px = -2.8 + ix * 1.86;
+        const pz = -1.8 + iz * 1.8;
+        addPart(unitBox, px, 0.45, pz, 0.12, 0.9, 0.12, 0, s0++, 48, 0x8c7a6b);
+      }
+    }
+    // 4 perimeter wall sills
+    addPart(unitBox, 0, 0.08, -1.85, 5.7, 0.16, 0.08, 0, s0++, 48, 0xd6d3c9);
+    addPart(unitBox, 0, 0.08, 1.85, 5.7, 0.16, 0.08, 0, s0++, 48, 0xd6d3c9);
+    addPart(unitBox, -2.85, 0.08, 0, 0.08, 0.16, 3.7, 0, s0++, 48, 0xd6d3c9);
+    addPart(unitBox, 2.85, 0.08, 0, 0.08, 0.16, 3.7, 0, s0++, 48, 0xd6d3c9);
+    // 32 warehouse rack shelves & pallet boxes on left zone (x: -2.4 to -1.1)
+    for (let row = 0; row < 4; row++) {
+      const rz = -1.2 + row * 0.8;
+      // 2 rack frames per row (8)
+      addPart(unitBox, -2.1, 0.28, rz, 0.9, 0.05, 0.32, 0, s0++, 48, 0x64748b);
+      addPart(unitBox, -2.1, 0.56, rz, 0.9, 0.05, 0.32, 0, s0++, 48, 0x64748b);
+      // 6 pallet boxes per row (24)
+      for (let b = 0; b < 6; b++) {
+        const bx = -2.4 + (b % 3) * 0.3;
+        const by = b < 3 ? 0.14 : 0.42;
+        addPart(unitBox, bx, by, rz, 0.22, 0.2, 0.24, 0, s0++, 48, 0xd97706);
+      }
+    }
+
+    // STAGE 1: Office, Operations & Sales Desks (52 parts)
+    let s1 = 0;
+    // 4 internal partition walls
+    addPart(unitBox, -0.8, 0.38, 0, 0.06, 0.76, 3.5, 1, s1++, 52, 0xcbd5e1);
+    addPart(unitBox, 1.1, 0.38, 0, 0.06, 0.76, 3.5, 1, s1++, 52, 0xcbd5e1);
+    addPart(unitBox, 0.15, 0.38, 0.1, 1.85, 0.76, 0.06, 1, s1++, 52, 0xcbd5e1);
+    addPart(unitBox, 0.15, 0.03, -0.85, 1.75, 0.05, 1.65, 1, s1++, 52, 0xe2e8f0);
+    // 16 desks + 16 monitors + 16 chairs = 48 parts
+    for (let d = 0; d < 16; d++) {
+      const col = d % 4;
+      const r = Math.floor(d / 4);
+      const dx = -0.45 + col * 0.38;
+      const dz = -1.45 + r * 0.36;
+      // Desk
+      addPart(unitBox, dx, 0.22, dz, 0.3, 0.04, 0.2, 1, s1++, 52, 0xf8fafc);
+      // Monitor
+      addPart(unitBox, dx, 0.32, dz - 0.05, 0.18, 0.12, 0.03, 1, s1++, 52, 0x0ea5e9);
+      // Chair
+      addPart(unitBox, dx, 0.14, dz + 0.12, 0.12, 0.18, 0.12, 1, s1++, 52, 0x334155);
+    }
+
+    // STAGE 2: On-Premise Server Room & ERP Gateways (44 parts)
+    let s2 = 0;
+    // Raised floor slab
+    addPart(unitBox, 1.95, 0.04, 0, 1.55, 0.08, 3.4, 2, s2++, 44, 0x1e293b);
+    // 10 server racks + 20 blade units + 8 roof beams + 5 cooling units = 43 parts
+    for (let sr = 0; sr < 10; sr++) {
+      const rx = 1.45 + (sr % 2) * 0.95;
+      const rz = -1.25 + Math.floor(sr / 2) * 0.62;
+      addPart(unitBox, rx, 0.42, rz, 0.34, 0.72, 0.38, 2, s2++, 44, 0x0f172a);
+      addPart(unitBox, rx, 0.55, rz + 0.2, 0.26, 0.06, 0.02, 2, s2++, 44, 0x10b981);
+      addPart(unitBox, rx, 0.35, rz + 0.2, 0.26, 0.06, 0.02, 2, s2++, 44, 0x10b981);
+    }
+    for (let bm = 0; bm < 8; bm++) {
+      const bz = -1.5 + bm * 0.43;
+      addPart(unitBox, 0, 0.92, bz, 5.6, 0.05, 0.05, 2, s2++, 44, 0x94a3b8);
+    }
+    for (let cl = 0; cl < 5; cl++) {
+      addPart(unitCyl, 1.95, 0.25, -1.0 + cl * 0.5, 0.24, 0.35, 0.24, 2, s2++, 44, 0x475569);
+    }
+
+    // STAGE 3: Central AI Core & Data Network (40 parts)
+    let s3 = 0;
+    // Pedestal + Core Octahedron
+    addPart(unitCyl, 0.15, 0.18, 0.95, 0.72, 0.28, 0.72, 3, s3++, 40, 0x1e293b);
+    addPart(unitOct, 0.15, 0.62, 0.95, 0.75, 0.75, 0.75, 3, s3++, 40, 0x87f700);
+    // 38 network relay nodes & overhead data bridges connecting Warehouse <-> AI Core <-> ERP
+    for (let n = 0; n < 38; n++) {
+      const angle = (n / 38) * Math.PI * 2;
+      const rad = n < 19 ? 0.62 : 1.15;
+      const nx = 0.15 + Math.cos(angle) * rad * 1.4;
+      const nz = 0.95 + Math.sin(angle) * rad * 0.65;
+      const ny = n < 19 ? 0.36 : 0.78;
+      addPart(unitBox, nx, ny, nz, 0.11, 0.11, 0.11, 3, s3++, 40, 0x87f700);
+    }
+
+    // Animated data pulses along overhead curves (active after assembly)
+    const pulseCurves = [
+      new THREE.QuadraticBezierCurve3(new THREE.Vector3(-2.1, 0.6, -0.4), new THREE.Vector3(-0.9, 1.25, 0.2), new THREE.Vector3(0.15, 0.62, 0.95)),
+      new THREE.QuadraticBezierCurve3(new THREE.Vector3(0.15, 0.35, -0.8), new THREE.Vector3(0.15, 1.1, 0.1), new THREE.Vector3(0.15, 0.62, 0.95)),
+      new THREE.QuadraticBezierCurve3(new THREE.Vector3(0.15, 0.62, 0.95), new THREE.Vector3(1.1, 1.25, 0.4), new THREE.Vector3(1.95, 0.55, -0.2)),
+    ];
+    const pulseGeo = new THREE.SphereGeometry(0.065, 12, 12);
     const pulseMat = new THREE.MeshBasicMaterial({ color: 0x87f700 });
+    disposables.push(pulseGeo, pulseMat);
 
-    const disposables: { dispose: () => void }[] = [
-      darkBoxMat,
-      wireGrayMat,
-      wireLimeMat,
-      coreMat,
-      pulseMat,
-    ];
-
-    // Isometric grid floor
-    const gridHelper = new THREE.GridHelper(6.4, 12, 0x33332f, 0x262623);
-    gridHelper.position.y = -1.35;
-    rootGroup.add(gridHelper);
-
-    // Input nodes (left)
-    const nodeGeo = new THREE.BoxGeometry(0.85, 0.52, 0.28);
-    const nodeEdges = new THREE.EdgesGeometry(nodeGeo);
-    disposables.push(nodeGeo, nodeEdges);
-
-    const inputPositions = [
-      new THREE.Vector3(-2.2, 0.85, 0),
-      new THREE.Vector3(-2.35, 0.0, 0.2),
-      new THREE.Vector3(-2.2, -0.85, 0),
-    ];
-
-    const inputNodes = inputPositions.map((pos) => {
-      const g = new THREE.Group();
-      g.add(new THREE.Mesh(nodeGeo, darkBoxMat));
-      g.add(new THREE.LineSegments(nodeEdges, wireGrayMat));
-      g.position.copy(pos);
-      g.rotation.set(0.18, 0.42, 0);
-      rootGroup.add(g);
-      return g;
+    const livePulses = pulseCurves.map((curve, i) => {
+      const s = new THREE.Mesh(pulseGeo, pulseMat);
+      s.visible = false;
+      world.add(s);
+      return { curve, mesh: s, p: i * 0.33 };
     });
 
-    // Center AI Verification & Routing Core
-    const coreGroup = new THREE.Group();
-    const coreGeo = new THREE.OctahedronGeometry(0.82, 0);
-    const coreEdges = new THREE.EdgesGeometry(coreGeo);
-    const outerCubeGeo = new THREE.BoxGeometry(1.32, 1.32, 1.32);
-    const outerCubeEdges = new THREE.EdgesGeometry(outerCubeGeo);
-    disposables.push(coreGeo, coreEdges, outerCubeGeo, outerCubeEdges);
-
-    const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-    const coreWire = new THREE.LineSegments(coreEdges, wireLimeMat);
-    const outerWire = new THREE.LineSegments(outerCubeEdges, wireGrayMat);
-    coreGroup.add(coreMesh, coreWire, outerWire);
-    rootGroup.add(coreGroup);
-
-    // Output nodes (right)
-    const outputPositions = [
-      new THREE.Vector3(2.25, 0.58, 0),
-      new THREE.Vector3(2.25, -0.58, 0),
-    ];
-
-    const outputNodes = outputPositions.map((pos) => {
-      const g = new THREE.Group();
-      g.add(new THREE.Mesh(nodeGeo, darkBoxMat));
-      g.add(new THREE.LineSegments(nodeEdges, wireLimeMat));
-      g.position.copy(pos);
-      g.rotation.set(0.18, -0.42, 0);
-      rootGroup.add(g);
-      return g;
+    // Expanding wave ring ("a wave from the focal point turns clay into materials")
+    const waveRingGeo = new THREE.RingGeometry(0.1, 0.22, 48);
+    const waveRingMat = new THREE.MeshBasicMaterial({
+      color: 0x87f700,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.0,
     });
+    disposables.push(waveRingGeo, waveRingMat);
+    const waveRing = new THREE.Mesh(waveRingGeo, waveRingMat);
+    waveRing.rotation.x = -Math.PI / 2;
+    waveRing.position.set(0.15, 0.02, 0.95);
+    world.add(waveRing);
 
-    // Curves + lime data pulses
-    const curves = [
-      new THREE.QuadraticBezierCurve3(inputPositions[0], new THREE.Vector3(-1.1, 0.75, 0.25), new THREE.Vector3(0, 0, 0)),
-      new THREE.QuadraticBezierCurve3(inputPositions[1], new THREE.Vector3(-1.1, 0.05, 0.35), new THREE.Vector3(0, 0, 0)),
-      new THREE.QuadraticBezierCurve3(inputPositions[2], new THREE.Vector3(-1.1, -0.75, 0.25), new THREE.Vector3(0, 0, 0)),
-      new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(1.15, 0.55, 0.25), outputPositions[0]),
-      new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(1.15, -0.55, 0.25), outputPositions[1]),
-    ];
+    let startTime = performance.now();
+    const T_WAVE = 4.85;
 
-    const sphereGeo = new THREE.SphereGeometry(0.06, 12, 12);
-    disposables.push(sphereGeo);
-
-    const pulses = curves.map((curve, idx) => {
-      const pts = curve.getPoints(28);
-      const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
-      disposables.push(lineGeo);
-      rootGroup.add(new THREE.Line(lineGeo, wireGrayMat));
-
-      const dot = new THREE.Mesh(sphereGeo, pulseMat);
-      rootGroup.add(dot);
-      return { curve, dot, progress: (idx * 0.22) % 1 };
-    });
-
-    let targetRx = 0.08;
-    let targetRy = -0.18;
-    const onPointerMove = (e: PointerEvent) => {
-      const rect = container.getBoundingClientRect();
-      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-      targetRy = -0.18 + nx * 0.22;
-      targetRx = 0.08 + ny * 0.12;
+    restartRef.current = () => {
+      startTime = performance.now();
     };
 
+    let pointerX = 0;
+    let pointerY = 0;
+    const onPointerMove = (e: PointerEvent) => {
+      const rect = container.getBoundingClientRect();
+      pointerX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerY = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+    };
     container.addEventListener('pointermove', onPointerMove);
 
     const resizeObserver = new ResizeObserver(() => {
@@ -246,36 +410,95 @@ export function Process3DScene() {
     resizeObserver.observe(container);
 
     let frameId = 0;
-    let t = 0;
+    let lastHudUpdate = 0;
 
-    const animate = () => {
+    const animate = (now: number) => {
       frameId = requestAnimationFrame(animate);
-      if (!reducedMotion) {
-        t += 0.016;
-        coreMesh.rotation.y += 0.008;
-        coreWire.rotation.y += 0.008;
-        outerWire.rotation.y -= 0.004;
-        outerWire.rotation.x += 0.002;
+      const elapsed = reducedMotion ? 8.0 : (now - startTime) / 1000;
 
-        inputNodes.forEach((n, i) => {
-          n.position.y = inputPositions[i].y + Math.sin(t * 1.5 + i) * 0.05;
-        });
-        outputNodes.forEach((n, i) => {
-          n.position.y = outputPositions[i].y + Math.cos(t * 1.4 + i) * 0.05;
-        });
+      // 1. Camera spiral: opens top-down on the 2D blueprint sketch, then spirals down into isometric 3D
+      const camK = Math.min(1, Math.max(0, (elapsed - 0.15) / 4.6));
+      const smoothK = camK * camK * (3 - 2 * camK);
+      const polar = 0.08 + smoothK * 0.82; // from almost top-down (0.08 rad) to isometric
+      const azim = -0.35 + smoothK * 0.55 + pointerX * 0.18;
+      const dist = 8.4 - smoothK * 0.6;
 
-        pulses.forEach((p) => {
-          p.progress = (p.progress + speedRef.current) % 1;
-          p.curve.getPoint(p.progress, p.dot.position);
-        });
+      camera.position.set(
+        Math.sin(azim) * Math.sin(polar) * dist,
+        Math.cos(polar) * dist + pointerY * -0.4,
+        Math.cos(azim) * Math.sin(polar) * dist
+      );
+      camera.lookAt(0, 0.2 * smoothK, 0);
+
+      // 2. Update each of the 184 parts
+      const counts = [0, 0, 0, 0];
+      const waveRadius = elapsed > T_WAVE ? (elapsed - T_WAVE) * 3.8 : -1;
+
+      if (elapsed > T_WAVE && elapsed < T_WAVE + 1.6) {
+        const wk = (elapsed - T_WAVE) / 1.6;
+        waveRing.scale.setScalar(1 + wk * 22);
+        waveRingMat.opacity = (1 - wk) * 0.85;
+      } else {
+        waveRingMat.opacity = 0;
       }
 
-      rootGroup.rotation.y += (targetRy - rootGroup.rotation.y) * 0.07;
-      rootGroup.rotation.x += (targetRx - rootGroup.rotation.x) * 0.07;
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        const dt = elapsed - p.tLand;
+        if (dt < 0) {
+          p.mesh.scale.set(0.001, 0.001, 0.001);
+        } else {
+          counts[p.stage]++;
+          // Fast ease-out drop (0.28s)
+          const dk = Math.min(1, dt / 0.28);
+          const ease = 1 - Math.pow(1 - dk, 3);
+          p.mesh.position.y = p.targetY + (1 - ease) * 1.4;
+          p.mesh.scale.set(
+            p.targetScale.x * ease,
+            p.targetScale.y * ease,
+            p.targetScale.z * ease
+          );
+
+          // Colour logic from Nyxera0x/blueprint:
+          // Flash stage colour on landing -> settle to white clay -> material wave turns clay into real material
+          if (waveRadius >= p.radialDist) {
+            p.mat.color.copy(p.finalColor);
+          } else if (dt < 0.35) {
+            const fk = dt / 0.35;
+            p.mat.color.copy(p.stageColor).lerp(clayColor, fk);
+          } else {
+            p.mat.color.copy(clayColor);
+          }
+        }
+      }
+
+      // 3. Live pulses after wave
+      const showPulses = elapsed > T_WAVE + 0.5;
+      livePulses.forEach((lp) => {
+        lp.mesh.visible = showPulses;
+        if (showPulses && !reducedMotion) {
+          lp.p = (lp.p + 0.008) % 1;
+          lp.curve.getPoint(lp.p, lp.mesh.position);
+        }
+      });
+
+      // Update React HUD at ~15fps to avoid unnecessary re-renders
+      if (now - lastHudUpdate > 65) {
+        lastHudUpdate = now;
+        setStageCounts(counts);
+        if (elapsed < T_WAVE) {
+          setPhaseLabel('1. STAVBA MODELU Z PÔDORYSU (WHITE CLAY)');
+        } else if (elapsed < T_WAVE + 1.4) {
+          setPhaseLabel('2. AKTIVÁCIA PREVÁDZKY A MATERIÁLOV');
+        } else {
+          setPhaseLabel('3. ŽIVÁ AI PREVÁDZKA · ON-PREMISE');
+        }
+      }
+
       renderer.render(scene, camera);
     };
 
-    animate();
+    frameId = requestAnimationFrame(animate);
 
     return () => {
       cancelAnimationFrame(frameId);
@@ -339,7 +562,7 @@ export function Process3DScene() {
         </div>
 
         {/* Column 2: Structured extraction & verification pane */}
-        <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-[#d4d4cc] p-5 flex flex-col justify-between gap-5">
+        <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[#d4d4cc] p-5 flex flex-col justify-between gap-5">
           <div>
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#e5e5e0]">
               <div>
@@ -373,20 +596,74 @@ export function Process3DScene() {
           </p>
         </div>
 
-        {/* Column 3: Interactive 3D Isometric Node Pipeline */}
-        <div className="lg:col-span-4 bg-[#161615] flex flex-col justify-between">
+        {/* Column 3: Nyxera0x/blueprint Self-Building 3D Facility + HUD Parts Counter */}
+        <div className="lg:col-span-5 bg-[#161615] flex flex-col justify-between relative">
           <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10">
-            <span className="font-mono-code text-[11px] uppercase tracking-wider text-white/60">
-              3D topológia procesu
+            <span className="font-mono-code text-[10px] uppercase tracking-wider text-white/70">
+              {phaseLabel}
             </span>
-            <span className="font-mono-code text-[11px] text-[#87f700]">ON-PREMISE · EÚ</span>
+            <button
+              type="button"
+              onClick={() => restartRef.current?.()}
+              className="rounded bg-white/10 hover:bg-white/20 px-2 py-0.5 font-mono-code text-[10px] uppercase tracking-wider text-[#87f700] transition-colors cursor-pointer"
+            >
+              Prehrať 3D stavbu ↻
+            </button>
           </div>
-          <div
-            ref={canvasHostRef}
-            className="h-[280px] sm:h-[320px] w-full cursor-grab active:cursor-grabbing"
-            role="img"
-            aria-label="3D izometrická schéma prepojenia vstupov, AI jadra a firemného ERP"
-          />
+
+          <div className="relative">
+            <div
+              ref={canvasHostRef}
+              className="h-[340px] sm:h-[380px] w-full cursor-grab active:cursor-grabbing"
+              role="img"
+              aria-label="3D model firemnej prevádzky, ktorý sa skladá zo 184 častí priamo na pôdoryse podľa Nyxera0x blueprint"
+            />
+
+            {/* Nyxera0x/blueprint HUD Parts Counter Card (top-left overlay) */}
+            <div className="pointer-events-none absolute left-3 top-3 w-[230px] rounded-xl bg-[#0e1014]/80 backdrop-blur-md border border-white/10 p-3 text-white">
+              <div className="font-mono-code text-[10px] font-semibold tracking-wider text-white/90">
+                PREVÁDZKA · KOŠICE
+              </div>
+              <div className="font-mono-code text-[9px] text-white/55">
+                24.0 × 16.0 m · zo skice procesu
+              </div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="text-2xl font-semibold tracking-tight text-white">
+                  {placedTotal}
+                </span>
+                <span className="font-mono-code text-[10px] text-white/55">
+                  z {TOTAL_PARTS} častí
+                </span>
+              </div>
+
+              <div className="mt-2 space-y-1.5">
+                {STAGES.map((st, idx) => {
+                  const count = stageCounts[idx] ?? 0;
+                  const pct = Math.min(100, Math.round((count / st.total) * 100));
+                  return (
+                    <div key={st.id} className="grid grid-cols-12 items-center gap-1.5 text-[10px]">
+                      <div className="col-span-7 flex items-center gap-1.5 truncate">
+                        <span
+                          className="h-2 w-2 rounded-full shrink-0"
+                          style={{ backgroundColor: st.colorHex }}
+                        />
+                        <span className="truncate text-white/85">{st.label}</span>
+                      </div>
+                      <span className="col-span-2 text-right font-mono-code text-[9px] text-white/75">
+                        {count}
+                      </span>
+                      <div className="col-span-3 h-1 rounded-full bg-white/15 overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-150"
+                          style={{ width: `${pct}%`, backgroundColor: st.colorHex }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
