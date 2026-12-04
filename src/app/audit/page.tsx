@@ -53,11 +53,11 @@ export default function AuditPage() {
         <div className="mx-auto max-w-[1440px] grid lg:grid-cols-12">
           <div className="lg:col-span-6 p-6 sm:p-12 lg:border-r border-[#d4d4cc] flex flex-col justify-between gap-10">
             <div className="space-y-5">
-              <span className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e]">
+              <span className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e]">
                 PRIAMA KONZULTÁCIA S VÝVOJÁRMI · BEZ OBCHODNÍKOV
               </span>
               <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-medium tracking-[-0.035em] leading-[1.05] text-[#141413]">
-                Objednať <span className="text-[#7a7d6e]">audit procesov</span> vo vašej firme.
+                Objednať <span className="text-[#585b4e]">audit procesov</span> vo vašej firme.
               </h1>
               <p className="text-base sm:text-lg text-[#5c5d56] leading-relaxed max-w-xl">
                 Napíšte nám, ktoré oddelenie alebo ručné prepisovanie vás najviac brzdí. Ozveme sa vám do 24 hodín a stretneme sa na 30 minút osobne v Košiciach, Prešove a okolí alebo online.
@@ -86,15 +86,15 @@ export default function AuditPage() {
 
             <dl className="grid grid-cols-3 gap-4 border-t border-[#d4d4cc] pt-6">
               <div>
-                <dt className="font-mono-code text-[11px] uppercase text-[#7a7d6e]">Konzultácia</dt>
+                <dt className="font-mono-code text-[11px] uppercase text-[#585b4e]">Konzultácia</dt>
                 <dd className="mt-1 text-base font-medium text-[#141413]">30 minút</dd>
               </div>
               <div>
-                <dt className="font-mono-code text-[11px] uppercase text-[#7a7d6e]">Pilotný projekt</dt>
+                <dt className="font-mono-code text-[11px] uppercase text-[#585b4e]">Pilotný projekt</dt>
                 <dd className="mt-1 text-base font-medium text-[#141413]">14 dní</dd>
               </div>
               <div>
-                <dt className="font-mono-code text-[11px] uppercase text-[#7a7d6e]">Región</dt>
+                <dt className="font-mono-code text-[11px] uppercase text-[#585b4e]">Región</dt>
                 <dd className="mt-1 text-base font-medium text-[#141413]">KE · PO · Východ</dd>
               </div>
             </dl>
@@ -110,7 +110,7 @@ export default function AuditPage() {
       <section className="border-b border-[#d4d4cc] py-14 sm:py-20">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-10 space-y-8">
           <div className="max-w-2xl space-y-2">
-            <span className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e]">
+            <span className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e]">
               ČASTÉ OTÁZKY RIADITEĽOV A IT MANAŽÉROV
             </span>
             <h2 className="text-2xl sm:text-4xl font-medium tracking-[-0.03em] text-[#141413]">

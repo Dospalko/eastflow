@@ -2,11 +2,11 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 
 const NAV_LINKS = [
-  { href: '/', label: 'Domov' },
-  { href: '/sluzby/', label: 'Služby' },
-  { href: '/postup/', label: 'Postup & Animácia' },
-  { href: '/pripady/', label: 'Prípadové štúdie' },
-  { href: '/audit/', label: 'Audit' },
+  { href: '/', label: 'Domov', mobileLabel: 'Domov' },
+  { href: '/sluzby/', label: 'Služby', mobileLabel: 'Služby' },
+  { href: '/postup/', label: 'Postup & Animácia', mobileLabel: 'Postup' },
+  { href: '/pripady/', label: 'Prípadové štúdie', mobileLabel: 'Prípady' },
+  { href: '/audit/', label: 'Audit', mobileLabel: 'Audit' },
 ];
 
 export function SiteShell({
@@ -23,22 +23,25 @@ export function SiteShell({
       </a>
 
       {/* Top Black Announcement Ribbon */}
-      <div className="bg-[#0d0d0d] text-white text-xs py-2.5 px-4 text-center border-b border-white/10">
+      <div className="bg-[#0d0d0d] text-white text-xs py-1.5 px-4 text-center border-b border-white/10">
         <span className="text-white/85">
           Košice · Prešov · Východné Slovensko: 14-dňový pilotný projekt priamo vo vašej prevádzke.
         </span>{' '}
-        <Link href="/audit/" className="text-[#87f700] font-medium hover:underline ml-1.5">
+        <Link
+          href="/audit/"
+          className="inline-flex items-center min-h-[28px] px-1.5 text-[#87f700] font-medium hover:underline hover:translate-x-0.5 transition-transform ml-1"
+        >
           Objednať audit →
         </Link>
       </div>
 
       {/* Sticky Header */}
-      <header className="sticky top-0 z-50 border-b border-[#d4d4cc] bg-[#f4f4f0]/90 backdrop-blur-md">
-        <div className="mx-auto flex h-[64px] max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-10">
-          <div className="flex items-center gap-8 lg:gap-10">
+      <header className="sticky top-0 z-50 border-b border-[#d4d4cc] bg-[#f4f4f0]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-[64px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-10">
+          <div className="flex items-center gap-8 lg:gap-10 min-w-0">
             <Link
               href="/"
-              className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-[#141413]"
+              className="inline-flex items-center gap-2.5 min-h-[36px] text-lg font-semibold tracking-tight text-[#141413] hover:-translate-y-[1px] hover:opacity-80 transition-all"
             >
               <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="3" y="3" width="11" height="11" rx="2.5" fill="none" stroke="#141413" strokeWidth="2.2" />
@@ -48,7 +51,7 @@ export function SiteShell({
             </Link>
 
             <nav
-              className="hidden md:flex items-center gap-6 text-sm text-[#141413]/80"
+              className="hidden md:flex items-center gap-5 text-sm text-[#141413]/85"
               aria-label="Hlavná navigácia"
             >
               {NAV_LINKS.map((item) => {
@@ -58,10 +61,10 @@ export function SiteShell({
                     key={item.href}
                     href={item.href}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`transition-colors py-1 ${
+                    className={`inline-flex items-center min-h-[36px] px-1.5 rounded transition-all hover:-translate-y-[1px] ${
                       isActive
-                        ? 'text-[#141413] font-medium underline decoration-[#87f700] decoration-2 underline-offset-8'
-                        : 'hover:text-[#141413]'
+                        ? 'text-[#141413] font-medium underline decoration-[#87f700] decoration-2 underline-offset-8 hover:bg-[#eaeae4]/70'
+                        : 'hover:text-[#141413] hover:bg-[#eaeae4]/60'
                     }`}
                   >
                     {item.label}
@@ -71,25 +74,25 @@ export function SiteShell({
             </nav>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 shrink-0">
             <Link
               href="/postup/"
-              className="hidden sm:inline-flex items-center justify-center rounded-md bg-[#eaeae4] px-3.5 py-2 text-xs font-medium text-[#141413] hover:bg-[#dfdfd8] transition-colors"
+              className="hidden sm:inline-flex items-center justify-center min-h-[36px] rounded-md border border-[#d4d4cc] bg-[#eaeae4] px-3.5 text-xs font-medium text-[#141413] hover:bg-[#dfdfd8] hover:border-[#141413] hover:-translate-y-[1px] transition-all whitespace-nowrap"
             >
               Príbeh nasadenia
             </Link>
             <Link
               href="/audit/"
-              className="inline-flex items-center justify-center rounded-md bg-[#87f700] px-4 py-2 text-xs font-medium text-[#141413] hover:bg-[#7ae000] transition-colors"
+              className="inline-flex items-center justify-center min-h-[36px] rounded-md bg-[#87f700] px-4 text-xs font-medium text-[#141413] hover:bg-[#7ae000] hover:-translate-y-[1px] hover:shadow-sm transition-all whitespace-nowrap"
             >
               Objednať audit
             </Link>
           </div>
         </div>
 
-        {/* Mobile Secondary Sub-nav */}
+        {/* Mobile Secondary Sub-nav — fits 390px cleanly with zero horizontal overflow */}
         <nav
-          className="flex md:hidden items-center gap-4 overflow-x-auto border-t border-[#d4d4cc] px-5 py-2 text-xs text-[#141413]/80"
+          className="grid md:hidden grid-cols-5 border-t border-[#d4d4cc] px-2 py-1 text-xs text-[#141413]/85 bg-[#f4f4f0]"
           aria-label="Mobilná navigácia"
         >
           {NAV_LINKS.map((item) => {
@@ -99,11 +102,13 @@ export function SiteShell({
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
-                className={`whitespace-nowrap py-0.5 ${
-                  isActive ? 'text-[#141413] font-medium underline decoration-[#87f700] decoration-2' : ''
+                className={`inline-flex items-center justify-center min-h-[34px] rounded text-center transition-colors ${
+                  isActive
+                    ? 'text-[#141413] font-semibold bg-[#eaeae4] underline decoration-[#87f700] decoration-2 underline-offset-4'
+                    : 'hover:bg-[#eaeae4]/60'
                 }`}
               >
-                {item.label}
+                {item.mobileLabel}
               </Link>
             );
           })}
@@ -126,64 +131,67 @@ export function SiteShell({
             </div>
           </div>
           <div className="md:col-span-8 p-6 sm:p-10 grid grid-cols-2 sm:grid-cols-3 gap-8 text-sm">
-            <div className="space-y-3">
-              <div className="font-mono-code text-xs uppercase tracking-wider text-white/50">
+            <div className="space-y-2">
+              <div className="font-mono-code text-xs uppercase tracking-wider text-white/60 mb-2">
                 Stránky
               </div>
-              <ul className="space-y-2.5 text-white/85">
+              <ul className="space-y-1 text-white/90">
                 <li>
-                  <Link href="/" className="hover:text-[#87f700]">
+                  <Link href="/" className="inline-flex items-center min-h-[28px] hover:text-[#87f700] transition-colors">
                     Domov &amp; 3D model
                   </Link>
                 </li>
                 <li>
-                  <Link href="/sluzby/" className="hover:text-[#87f700]">
+                  <Link href="/sluzby/" className="inline-flex items-center min-h-[28px] hover:text-[#87f700] transition-colors">
                     Služby a moduly
                   </Link>
                 </li>
                 <li>
-                  <Link href="/postup/" className="hover:text-[#87f700]">
+                  <Link href="/postup/" className="inline-flex items-center min-h-[28px] hover:text-[#87f700] transition-colors">
                     Postup &amp; 2D animácia
                   </Link>
                 </li>
                 <li>
-                  <Link href="/pripady/" className="hover:text-[#87f700]">
+                  <Link href="/pripady/" className="inline-flex items-center min-h-[28px] hover:text-[#87f700] transition-colors">
                     Prípadové štúdie
                   </Link>
                 </li>
                 <li>
-                  <Link href="/audit/" className="hover:text-[#87f700]">
+                  <Link href="/audit/" className="inline-flex items-center min-h-[28px] hover:text-[#87f700] transition-colors">
                     Objednať audit
                   </Link>
                 </li>
               </ul>
             </div>
-            <div className="space-y-3">
-              <div className="font-mono-code text-xs uppercase tracking-wider text-white/50">
+            <div className="space-y-2">
+              <div className="font-mono-code text-xs uppercase tracking-wider text-white/60 mb-2">
                 Právne
               </div>
-              <ul className="space-y-2.5 text-white/85">
+              <ul className="space-y-1 text-white/90">
                 <li>
-                  <Link href="/privacy/" className="hover:text-[#87f700]">
+                  <Link href="/privacy/" className="inline-flex items-center min-h-[28px] hover:text-[#87f700] transition-colors">
                     Ochrana údajov
                   </Link>
                 </li>
                 <li>
-                  <Link href="/terms/" className="hover:text-[#87f700]">
+                  <Link href="/terms/" className="inline-flex items-center min-h-[28px] hover:text-[#87f700] transition-colors">
                     Podmienky spolupráce
                   </Link>
                 </li>
               </ul>
             </div>
-            <div className="space-y-3">
-              <div className="font-mono-code text-xs uppercase tracking-wider text-white/50">
+            <div className="space-y-2">
+              <div className="font-mono-code text-xs uppercase tracking-wider text-white/60 mb-2">
                 Kontakt
               </div>
-              <ul className="space-y-2.5 text-white/85">
-                <li>Hlavná 104, Košice</li>
-                <li>Prešov · Poprad · Michalovce</li>
+              <ul className="space-y-1 text-white/90">
+                <li className="min-h-[28px] flex items-center">Hlavná 104, Košice</li>
+                <li className="min-h-[28px] flex items-center">Prešov · Poprad · Michalovce</li>
                 <li>
-                  <a href="mailto:ahoj@eastflow.example" className="hover:text-[#87f700]">
+                  <a
+                    href="mailto:ahoj@eastflow.sk"
+                    className="inline-flex items-center min-h-[28px] hover:text-[#87f700] transition-colors"
+                  >
                     ahoj@eastflow.sk
                   </a>
                 </li>
@@ -194,12 +202,12 @@ export function SiteShell({
 
         <div className="mx-auto max-w-[1440px] grid md:grid-cols-12">
           <div className="md:col-span-4 p-6 sm:p-10 md:border-r border-white/10 flex items-end">
-            <span className="font-mono-code text-xs uppercase tracking-wider text-white/50">
+            <span className="font-mono-code text-xs uppercase tracking-wider text-white/60">
               &copy; 2026 EASTFLOW AI S.R.O.
             </span>
           </div>
           <div className="md:col-span-8 p-6 sm:p-10 space-y-6">
-            <p className="text-sm text-white/55">
+            <p className="text-sm text-white/65">
               Implementácia AI pre firmy na východnom Slovensku
             </p>
             <div className="flex items-center gap-4 text-white">

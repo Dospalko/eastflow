@@ -9,6 +9,7 @@ type BeatSpec = {
   range: string;
   tStart: number;
   tEnd: number;
+  barNote: string;
   caption: string;
   metric: string;
 };
@@ -21,6 +22,7 @@ const BEATS: BeatSpec[] = [
     range: '0.0s - 4.0s',
     tStart: 0,
     tEnd: 4,
+    barNote: 'Východiskový stav: papierové dodacie listy a ručné tabuľky brzdia príjem na sklad.',
     caption: 'Sklad a odbyt prepisujú 48+ papierových a PDF dodacích listov denne do tabuliek.',
     metric: '6.0 hod / deň ručnej práce',
   },
@@ -31,6 +33,7 @@ const BEATS: BeatSpec[] = [
     range: '4.0s - 8.0s',
     tStart: 4,
     tEnd: 8,
+    barNote: 'Diagnostika v hale: zmapovanie kliknutí, dokladov a priorít s najvyššou návratnosťou.',
     caption: 'Vývojár EastFlow príde do prevádzky v Košiciach či Prešove a vyznačí 3 úzke miesta.',
     metric: 'Dni 1 - 3 · Mapa tokov',
   },
@@ -41,6 +44,7 @@ const BEATS: BeatSpec[] = [
     range: '8.0s - 12.0s',
     tStart: 8,
     tEnd: 12,
+    barNote: 'Overovacia linka: automatické párovanie skladových kariet a schválenie jedným klikom.',
     caption: 'Lokálny model kontroluje IČO, šarže a sumy a posiela návrh na schválenie človekom.',
     metric: 'Dni 4 - 10 · 99.4 % presnosť',
   },
@@ -51,6 +55,7 @@ const BEATS: BeatSpec[] = [
     range: '12.0s - 16.0s',
     tStart: 12,
     tEnd: 16,
+    barNote: 'Ostrá prevádzka: rýchla kontrola dokladov priamo na vašom internom serveri.',
     caption: 'Schválené doklady sa zapisujú do Pohody, Krosu alebo SAPu na vašom vlastnom serveri.',
     metric: '6 hod → 25 min denne',
   },
@@ -161,7 +166,7 @@ function drawIsoBox(
   ctx.save();
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  ctx.lineWidth = opts.lineWidth ?? 1.6;
+  ctx.lineWidth = opts.lineWidth ?? 1.5;
 
   // White face fill hides background lines (painter's order)
   ctx.beginPath();
@@ -195,7 +200,6 @@ function drawIsoBox(
   ctx.restore();
 }
 
-// Shape-morph bridge helper: interpolates between two N-point 2D polygons
 function rectPolygon(cx: number, cy: number, w: number, h: number, n = 24): [number, number][] {
   const pts: [number, number][] = [];
   const perSide = Math.floor(n / 4);
@@ -254,7 +258,9 @@ export function AnimateStoryCanvas() {
   const triggerBeatChime = (beatIdx: number) => {
     if (!soundRef.current || typeof window === 'undefined') return;
     try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!audioCtxRef.current) {
         audioCtxRef.current = new AudioCtx();
       }
@@ -262,7 +268,7 @@ export function AnimateStoryCanvas() {
       if (ctx.state === 'suspended') {
         void ctx.resume();
       }
-      const freqs = [293.66, 369.99, 440.0, 587.33]; // D4, F#4, A4, D5
+      const freqs = [293.66, 369.99, 440.0, 587.33];
       const now = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -281,7 +287,7 @@ export function AnimateStoryCanvas() {
   };
 
   const jumpToBeat = (beatIdx: number) => {
-    const targetTime = BEATS[beatIdx].tStart + 0.05;
+    const targetTime = BEATS[beatIdx].tStart + 1.4;
     timeRef.current = targetTime;
     setActiveBeat(beatIdx);
     setTimeDisplay(targetTime.toFixed(1));
@@ -309,14 +315,25 @@ export function AnimateStoryCanvas() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    // Respect prefers-reduced-motion on initial load (user can still press Play or scrub beats)
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      playingRef.current = false;
+      timeRef.current = 1.9;
+      setIsPlaying(false);
+      setTimeDisplay('1.9');
+    }
+
     let rafId = 0;
     let lastTs = performance.now();
 
     const renderFrame = (t: number) => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = canvas.getBoundingClientRect();
-      const w = Math.max(320, Math.floor(rect.width));
-      const h = Math.max(280, Math.floor(rect.height));
+      const w = Math.max(280, Math.floor(rect.width));
+      const h = Math.max(260, Math.floor(rect.height));
 
       if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
         canvas.width = w * dpr;
@@ -346,87 +363,62 @@ export function AnimateStoryCanvas() {
         ctx.stroke();
       }
 
+      // Dynamic scale that fits cleanly inside both desktop & 390px mobile without clipping
       const ox = w * 0.5;
-      const oy = h * 0.54;
-      const u = Math.min(w, h) / 360;
+      const oy = h * 0.62;
+      const u = Math.min(w / 430, h / 310);
 
-      // Determine current beat (0..3) and local beat time
       const safeT = Math.max(0, t % 16.0);
       const beatIdx = Math.max(0, Math.min(3, Math.floor(safeT / 4)));
       const localT = Math.max(0, safeT - beatIdx * 4);
 
-      // Top architectural frame bar inside canvas
-      ctx.fillStyle = '#f4f4f0';
-      ctx.fillRect(14, 14, w - 28, 34);
-      ctx.strokeStyle = '#d4d4cc';
-      ctx.strokeRect(14, 14, w - 28, 34);
-
-      ctx.font = '600 11px "IBM Plex Mono", Consolas, monospace';
-      ctx.fillStyle = '#141413';
-      ctx.textAlign = 'left';
-      ctx.fillText(`SCÉNA ${BEATS[beatIdx].code} / 04 · ${BEATS[beatIdx].title.toUpperCase()}`, 26, 35);
-
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#7a7d6e';
-      ctx.fillText(`T = ${t.toFixed(1)}s / 16.0s · DETERMINISTIC SEED #EF26`, w - 26, 35);
+      const fontSize = w < 420 ? 9.5 : 11;
 
       // ===============================================================
       // BEAT 01 (0.0s - 4.0s): Ručný prepis dodacích listov (Paper Stack)
       // ===============================================================
       if (beatIdx === 0) {
         const baseAppear = spring(localT, 0.0, 140, 0.6);
-        // Desk plinth
-        drawIsoBox(ctx, -110, -85, -14 * baseAppear, 220, 170, 14, ox, oy, u, {
+        drawIsoBox(ctx, -100, -78, -12 * baseAppear, 200, 156, 12, ox, oy, u, {
           fill: '#f4f4f0',
           topFill: '#ffffff',
           edge: '#8e8e86',
         });
 
-        // Deterministic stack of 10 incoming PDF delivery notes dropping on springs
         const rng = mulberry32(hashSeed('beat-01-papers'));
         for (let i = 0; i < 10; i++) {
-          const dropT = 0.12 + i * 0.18;
+          const dropT = 0.1 + i * 0.17;
           const sp = spring(localT, dropT, 180, 0.52);
           if (sp <= 0.01) continue;
-          const jitterX = (rng() - 0.5) * 18;
-          const jitterY = (rng() - 0.5) * 18;
-          const zBase = i * 9 + (1 - sp) * 75;
+          const jitterX = (rng() - 0.5) * 14;
+          const jitterY = (rng() - 0.5) * 14;
+          const zBase = i * 8 + (1 - sp) * 60;
           const isAlert = i === 9;
-          drawIsoBox(
-            ctx,
-            -55 + jitterX,
-            -42 + jitterY,
-            zBase,
-            110,
-            84,
-            7,
-            ox,
-            oy,
-            u,
-            {
-              fill: '#ffffff',
-              topFill: isAlert ? '#141413' : '#ffffff',
-              edge: isAlert ? '#141413' : '#8e8e86',
-              inner: '#d4d4cc',
-            }
-          );
+          drawIsoBox(ctx, -50 + jitterX, -38 + jitterY, zBase, 100, 76, 6.5, ox, oy, u, {
+            fill: '#ffffff',
+            topFill: isAlert ? '#141413' : '#ffffff',
+            edge: isAlert ? '#141413' : '#8e8e86',
+            inner: '#d4d4cc',
+          });
         }
 
-        // Floating HUD tag on canvas
-        const tagPos = isoProject(75, -60, 75, ox, oy, u);
+        // Centered pill badge above stack (never clips on mobile)
+        const docsCount = Math.min(48, Math.floor(lerp(6, 48, clamp(localT / 2.6))));
+        const badgeText = `${docsCount} PDF / DEŇ · 6.0 HOD`;
+        ctx.font = `600 ${fontSize}px "IBM Plex Mono", Consolas, monospace`;
+        const bw = ctx.measureText(badgeText).width + 20;
+        const bx = ox - bw / 2;
+        const by = 18;
         ctx.fillStyle = '#141413';
-        ctx.fillRect(tagPos[0] - 4, tagPos[1] - 24, 154, 28);
-        ctx.font = '600 11px "IBM Plex Mono", Consolas, monospace';
+        ctx.fillRect(bx, by, bw, 24);
         ctx.fillStyle = '#87f700';
-        ctx.textAlign = 'left';
-        const docsCount = Math.min(48, Math.floor(lerp(6, 48, clamp(localT / 2.8))));
-        ctx.fillText(`${docsCount} PDF / DEŇ · 6.0 HOD`, tagPos[0] + 6, tagPos[1] - 6);
+        ctx.textAlign = 'center';
+        ctx.fillText(badgeText, ox, by + 16);
 
-        // Morph bridge preview (3.4s - 4.0s)
         if (localT > 3.35) {
           const m = easeInOut((localT - 3.35) / 0.65);
-          const polyA = diamondPolygon(ox, oy - 25 * u, 75 * u, 42 * u);
-          const polyB = rectPolygon(ox, oy, 180 * u, 110 * u);
+          const polyA = diamondPolygon(ox, oy - 22 * u, 70 * u, 38 * u);
+          const polyB = rectPolygon(ox, oy, 165 * u, 95 * u);
           ctx.beginPath();
           for (let i = 0; i < polyA.length; i++) {
             const px = lerp(polyA[i][0], polyB[i][0], m);
@@ -436,7 +428,7 @@ export function AnimateStoryCanvas() {
           }
           ctx.closePath();
           ctx.strokeStyle = '#87f700';
-          ctx.lineWidth = 2.2;
+          ctx.lineWidth = 2;
           ctx.stroke();
         }
       }
@@ -445,43 +437,30 @@ export function AnimateStoryCanvas() {
       // BEAT 02 (4.0s - 8.0s): Audit priamo v prevádzke (3x3 Iso Grid)
       // ===============================================================
       if (beatIdx === 1) {
-        // 3x3 isometric workstation floor cells in painter's order
         for (let s = 0; s <= 4; s++) {
           for (let ix = Math.max(0, s - 2); ix <= Math.min(2, s); ix++) {
             const iy = s - ix;
             const delay = (ix + iy) * 0.09;
             const sp = spring(localT, delay, 165, 0.58);
-            const wx = -125 + ix * 88;
-            const wy = -125 + iy * 88;
-            const isBottleneck = (ix === 0 && iy === 1) || (ix === 1 && iy === 1) || (ix === 2 && iy === 0);
-            const hSlab = isBottleneck ? 16 + sp * 16 : 10 * sp;
+            const wx = -114 + ix * 78;
+            const wy = -114 + iy * 78;
+            const isBottleneck =
+              (ix === 0 && iy === 1) || (ix === 1 && iy === 1) || (ix === 2 && iy === 0);
+            const hSlab = isBottleneck ? 14 + sp * 14 : 9 * sp;
 
-            drawIsoBox(
-              ctx,
-              wx,
-              wy,
-              (1 - sp) * 45,
-              74,
-              74,
-              Math.max(2, hSlab),
-              ox,
-              oy,
-              u,
-              {
-                fill: '#ffffff',
-                topFill: isBottleneck && localT > 1.1 ? '#87f700' : '#f4f4f0',
-                edge: isBottleneck ? '#141413' : '#9a9a90',
-                inner: '#d4d4cc',
-              }
-            );
+            drawIsoBox(ctx, wx, wy, (1 - sp) * 35, 66, 66, Math.max(2, hSlab), ox, oy, u, {
+              fill: '#ffffff',
+              topFill: isBottleneck && localT > 1.0 ? '#87f700' : '#f4f4f0',
+              edge: isBottleneck ? '#141413' : '#9a9a90',
+              inner: '#d4d4cc',
+            });
           }
         }
 
-        // Scanning diagnostic beam across the floor plan
-        const scanProgress = clamp((localT - 0.4) / 2.6);
-        const scanX = lerp(-130, 130, scanProgress);
-        const p1 = isoProject(scanX, -135, 38, ox, oy, u);
-        const p2 = isoProject(scanX, 135, 38, ox, oy, u);
+        const scanProgress = clamp((localT - 0.35) / 2.6);
+        const scanX = lerp(-118, 118, scanProgress);
+        const p1 = isoProject(scanX, -118, 34, ox, oy, u);
+        const p2 = isoProject(scanX, 118, 34, ox, oy, u);
         ctx.beginPath();
         ctx.moveTo(p1[0], p1[1]);
         ctx.lineTo(p2[0], p2[1]);
@@ -489,14 +468,14 @@ export function AnimateStoryCanvas() {
         ctx.lineWidth = 2;
         ctx.stroke();
 
-        // Callout badge
-        const badgePt = isoProject(0, -110, 62, ox, oy, u);
+        const badgeText = '3 ÚZKE MIESTA ZMAPOVANÉ';
+        ctx.font = `600 ${fontSize}px "IBM Plex Mono", Consolas, monospace`;
+        const bw = ctx.measureText(badgeText).width + 20;
         ctx.fillStyle = '#141413';
-        ctx.fillRect(badgePt[0] - 85, badgePt[1] - 26, 185, 26);
-        ctx.font = '600 11px "IBM Plex Mono", Consolas, monospace';
+        ctx.fillRect(ox - bw / 2, 18, bw, 24);
         ctx.fillStyle = '#87f700';
         ctx.textAlign = 'center';
-        ctx.fillText('3 ÚZKE MIESTA ZMAPOVANÉ', badgePt[0] + 7, badgePt[1] - 9);
+        ctx.fillText(badgeText, ox, 34);
       }
 
       // ===============================================================
@@ -507,45 +486,30 @@ export function AnimateStoryCanvas() {
         const s1 = spring(localT, 0.25, 160, 0.58);
         const s2 = spring(localT, 0.45, 160, 0.58);
 
-        // Node 1: PDF / Email Ingest
-        drawIsoBox(ctx, -135, -35, (1 - s0) * 50, 72, 72, 26, ox, oy, u, {
+        drawIsoBox(ctx, -122, -32, (1 - s0) * 40, 64, 64, 24, ox, oy, u, {
           fill: '#ffffff',
           topFill: '#eaeae4',
           edge: '#141413',
         });
 
-        // Node 2: AI + Verification Gate (center taller monolith)
-        drawIsoBox(ctx, -36, -36, (1 - s1) * 50, 74, 74, 48, ox, oy, u, {
+        drawIsoBox(ctx, -32, -32, (1 - s1) * 40, 66, 66, 44, ox, oy, u, {
           fill: '#ffffff',
           topFill: '#87f700',
           edge: '#141413',
         });
 
-        // Node 3: ERP Server Rack (Pohoda / Kros / SAP)
         for (let layer = 0; layer < 3; layer++) {
-          drawIsoBox(
-            ctx,
-            66,
-            -35,
-            layer * 16 + (1 - s2) * 50,
-            72,
-            72,
-            12,
-            ox,
-            oy,
-            u,
-            {
-              fill: '#ffffff',
-              topFill: layer === 2 ? '#141413' : '#f4f4f0',
-              edge: '#141413',
-            }
-          );
+          drawIsoBox(ctx, 58, -32, layer * 14 + (1 - s2) * 40, 64, 64, 11, ox, oy, u, {
+            fill: '#ffffff',
+            topFill: layer === 2 ? '#141413' : '#f4f4f0',
+            edge: '#141413',
+          });
         }
 
         // Animated data packet traveling along isometric bridge
         const packetT = (localT * 0.75) % 1;
-        const pktX = lerp(-95, 100, packetT);
-        const pktPt = isoProject(pktX, 0, 56, ox, oy, u);
+        const pktX = lerp(-88, 90, packetT);
+        const pktPt = isoProject(pktX, 0, 52, ox, oy, u);
         ctx.beginPath();
         ctx.arc(pktPt[0], pktPt[1], 6, 0, Math.PI * 2);
         ctx.fillStyle = '#141413';
@@ -555,16 +519,16 @@ export function AnimateStoryCanvas() {
         ctx.fillStyle = '#87f700';
         ctx.fill();
 
-        // Node labels
-        ctx.font = '600 10px "IBM Plex Mono", Consolas, monospace';
+        // Compact labels positioned cleanly inside canvas bounds
+        ctx.font = `600 ${fontSize}px "IBM Plex Mono", Consolas, monospace`;
         ctx.fillStyle = '#141413';
         ctx.textAlign = 'center';
-        const l1 = isoProject(-100, 55, 0, ox, oy, u);
-        const l2 = isoProject(0, 55, 0, ox, oy, u);
-        const l3 = isoProject(102, 55, 0, ox, oy, u);
-        ctx.fillText('01 PDF / EMAIL', l1[0], l1[1]);
-        ctx.fillText('02 AI + KONTROLA', l2[0], l2[1]);
-        ctx.fillText('03 ERP ZÁPIS', l3[0], l3[1]);
+        const l1 = isoProject(-90, 52, 0, ox, oy, u);
+        const l2 = isoProject(0, 52, 0, ox, oy, u);
+        const l3 = isoProject(90, 52, 0, ox, oy, u);
+        ctx.fillText('01 PDF', Math.max(40, l1[0]), Math.min(h - 16, l1[1]));
+        ctx.fillText('02 AI + KONTROLA', l2[0], Math.min(h - 16, l2[1]));
+        ctx.fillText('03 ERP', Math.min(w - 40, l3[0]), Math.min(h - 16, l3[1]));
       }
 
       // ===============================================================
@@ -574,53 +538,41 @@ export function AnimateStoryCanvas() {
         const sBefore = spring(localT, 0.08, 150, 0.62);
         const sAfter = spring(localT, 0.3, 175, 0.52);
 
-        // Base comparison platform
-        drawIsoBox(ctx, -125, -80, 0, 250, 160, 10, ox, oy, u, {
+        drawIsoBox(ctx, -112, -70, 0, 224, 140, 9, ox, oy, u, {
           fill: '#f4f4f0',
           topFill: '#ffffff',
           edge: '#8e8e86',
         });
 
-        // Left Bar: BEFORE (6.0 hod manual work — tall grey column)
-        drawIsoBox(ctx, -85, -30, 10, 68, 68, 86 * sBefore, ox, oy, u, {
+        drawIsoBox(ctx, -78, -26, 9, 60, 60, 74 * sBefore, ox, oy, u, {
           fill: '#eaeae4',
           topFill: '#d4d4cc',
-          edge: '#7a7d6e',
+          edge: '#585b4e',
         });
 
-        // Right Bar: AFTER (25 min human review — compact lime column)
-        drawIsoBox(ctx, 18, -30, 10, 68, 68, Math.max(14, 22 * sAfter), ox, oy, u, {
+        drawIsoBox(ctx, 18, -26, 9, 60, 60, Math.max(12, 20 * sAfter), ox, oy, u, {
           fill: '#ffffff',
           topFill: '#87f700',
           edge: '#141413',
         });
 
-        const topBefore = isoProject(-51, 4, 104 * sBefore, ox, oy, u);
-        const topAfter = isoProject(52, 4, 42 * sAfter, ox, oy, u);
+        const topBefore = isoProject(-48, 4, 88 * sBefore, ox, oy, u);
+        const topAfter = isoProject(48, 4, 34 * sAfter, ox, oy, u);
 
-        ctx.font = '600 11px "IBM Plex Mono", Consolas, monospace';
+        ctx.font = `600 ${fontSize}px "IBM Plex Mono", Consolas, monospace`;
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#5c5d56';
-        ctx.fillText('PRED: 6.0 HOD', topBefore[0], topBefore[1] - 8);
+        ctx.fillStyle = '#4f5149';
+        ctx.fillText('PRED: 6.0 HOD', Math.max(58, topBefore[0]), Math.max(24, topBefore[1] - 8));
 
+        const afterLabel = 'PO: 25 MIN (-93%)';
+        const aw = ctx.measureText(afterLabel).width + 16;
+        const ax = Math.min(w - aw / 2 - 8, Math.max(aw / 2 + 8, topAfter[0]));
+        const ay = Math.max(36, topAfter[1] - 10);
         ctx.fillStyle = '#141413';
-        ctx.fillRect(topAfter[0] - 58, topAfter[1] - 28, 116, 22);
+        ctx.fillRect(ax - aw / 2, ay - 16, aw, 22);
         ctx.fillStyle = '#87f700';
-        ctx.fillText('PO: 25 MIN (-93%)', topAfter[0], topAfter[1] - 13);
+        ctx.fillText(afterLabel, ax, ay - 1);
       }
-
-      // Bottom Caption Strip inside canvas
-      ctx.fillStyle = '#141413';
-      ctx.fillRect(14, h - 52, w - 28, 38);
-      ctx.font = '500 12px "IBM Plex Sans", system-ui, sans-serif';
-      ctx.fillStyle = '#ffffff';
-      ctx.textAlign = 'left';
-      ctx.fillText(BEATS[beatIdx].caption, 26, h - 28);
-
-      ctx.font = '600 11px "IBM Plex Mono", Consolas, monospace';
-      ctx.fillStyle = '#87f700';
-      ctx.textAlign = 'right';
-      ctx.fillText(BEATS[beatIdx].metric, w - 26, h - 28);
 
       ctx.restore();
     };
@@ -644,32 +596,48 @@ export function AnimateStoryCanvas() {
 
       setTimeDisplay(timeRef.current.toFixed(1));
       renderFrame(timeRef.current);
-      rafId = requestAnimationFrame(tick);
+
+      if (playingRef.current) {
+        rafId = requestAnimationFrame(tick);
+      }
     };
 
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, []);
+    // Draw initial frame immediately even when paused under reduced motion
+    renderFrame(timeRef.current);
+    if (playingRef.current) {
+      rafId = requestAnimationFrame(tick);
+    }
+
+    const onResize = () => renderFrame(timeRef.current);
+    window.addEventListener('resize', onResize);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [isPlaying, activeBeat]);
+
+  const beat = BEATS[activeBeat] ?? BEATS[0];
 
   return (
     <div className="rounded-md border border-[#d4d4cc] bg-white overflow-hidden">
       {/* Top Workbench Control Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#d4d4cc] bg-[#eaeae4] px-4 py-3">
-        <div className="flex items-center gap-2.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#87f700] ring-2 ring-[#141413]/20" />
-          <span className="font-mono-code text-xs uppercase tracking-wider text-[#141413]">
-            PROCEDURÁLNY FILM · CTH9191/ANIMATE ENGINE (2:1 ISOMETRIC)
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-[#87f700] ring-2 ring-[#141413]/25" />
+          <span className="font-mono-code text-xs uppercase tracking-wider text-[#141413] truncate">
+            PROCEDURÁLNY FILM · CTH9191/ANIMATE (2:1 ISOMETRIC)
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono-code text-xs text-[#5c5d56] mr-1">
+          <span className="font-mono-code text-xs text-[#4f5149] mr-1">
             {timeDisplay}s / 16.0s
           </span>
           <button
             type="button"
             onClick={togglePlay}
-            className="rounded border border-[#d4d4cc] bg-white px-3 py-1 font-mono-code text-xs text-[#141413] hover:bg-[#f4f4f0] transition-colors cursor-pointer"
+            className="inline-flex items-center min-h-[32px] rounded border border-[#d4d4cc] bg-white px-3 font-mono-code text-xs text-[#141413] hover:bg-[#f4f4f0] hover:border-[#141413] hover:-translate-y-[1px] transition-all cursor-pointer whitespace-nowrap"
           >
             {isPlaying ? 'Pozastaviť ❚❚' : 'Prehrať ▶'}
           </button>
@@ -677,10 +645,10 @@ export function AnimateStoryCanvas() {
             type="button"
             onClick={toggleSound}
             aria-pressed={soundEnabled}
-            className={`rounded border px-3 py-1 font-mono-code text-xs transition-colors cursor-pointer ${
+            className={`inline-flex items-center min-h-[32px] rounded border px-3 font-mono-code text-xs hover:-translate-y-[1px] transition-all cursor-pointer whitespace-nowrap ${
               soundEnabled
                 ? 'border-[#141413] bg-[#87f700] text-[#141413]'
-                : 'border-[#d4d4cc] bg-white text-[#141413] hover:bg-[#f4f4f0]'
+                : 'border-[#d4d4cc] bg-white text-[#141413] hover:bg-[#f4f4f0] hover:border-[#141413]'
             }`}
           >
             {soundEnabled ? 'Zvuk: ZAP ♪' : 'Zvuk: VYP'}
@@ -688,18 +656,39 @@ export function AnimateStoryCanvas() {
         </div>
       </div>
 
-      {/* Main Canvas Stage */}
+      {/* Main Canvas Stage + Side Beat Selector */}
       <div className="grid lg:grid-cols-12">
-        <div className="lg:col-span-8 border-b lg:border-b-0 lg:border-r border-[#d4d4cc]">
-          <canvas
-            ref={canvasRef}
-            className="block w-full h-[360px] sm:h-[440px]"
-            aria-label="Procedurálna 2D izometrická animácia 4 krokov automatizácie EastFlow AI"
-          />
+        <div className="lg:col-span-8 min-w-0 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-[#d4d4cc] bg-white">
+          {/* Responsive HTML Scene Header Bar (never collides with canvas graphics) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ecece6] bg-[#fafaf7] px-4 py-2.5">
+            <span className="font-mono-code text-[11px] font-semibold uppercase tracking-wider text-[#141413]">
+              SCÉNA {beat.code} / 04 · {beat.title}
+            </span>
+            <span className="font-mono-code text-[11px] text-[#585b4e]">
+              SEED #EF26 · {beat.range}
+            </span>
+          </div>
+
+          {/* Pure Isometric Canvas */}
+          <div className="flex-1 flex items-center justify-center min-h-[290px] sm:min-h-[360px] lg:min-h-[410px]">
+            <canvas
+              ref={canvasRef}
+              className="block w-full h-[290px] sm:h-[360px] lg:h-[410px]"
+              aria-label="Procedurálna 2D izometrická animácia 4 krokov automatizácie EastFlow AI"
+            />
+          </div>
+
+          {/* Responsive HTML Dark Caption & Metric Footer (zero overlap on desktop or 390px mobile) */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#141413] px-4 py-3 text-white">
+            <p className="text-xs sm:text-sm text-white/95 leading-snug">{beat.barNote}</p>
+            <span className="font-mono-code text-[11px] uppercase tracking-wider text-[#87f700] whitespace-nowrap shrink-0">
+              {beat.metric}
+            </span>
+          </div>
         </div>
 
         {/* 4 Interactive Story Beats Side Selector */}
-        <div className="lg:col-span-4 flex flex-col divide-y divide-[#d4d4cc] bg-[#f4f4f0]">
+        <div className="lg:col-span-4 min-w-0 flex flex-col divide-y divide-[#d4d4cc] bg-[#f4f4f0]">
           {BEATS.map((b) => {
             const isCurrent = activeBeat === b.index;
             return (
@@ -707,13 +696,15 @@ export function AnimateStoryCanvas() {
                 key={b.code}
                 type="button"
                 onClick={() => jumpToBeat(b.index)}
-                className={`p-4 sm:p-5 text-left transition-colors cursor-pointer flex-1 flex flex-col justify-between ${
-                  isCurrent ? 'bg-white' : 'hover:bg-[#eaeae4]'
+                className={`p-4 sm:p-5 text-left transition-all cursor-pointer flex-1 flex flex-col justify-between border-l-2 ${
+                  isCurrent
+                    ? 'bg-white border-l-[#141413] hover:bg-[#fafaf7]'
+                    : 'border-l-transparent hover:bg-[#eaeae4] hover:border-l-[#585b4e] hover:translate-x-[2px]'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e]">
+                    <span className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e]">
                       BEAT {b.code} · {b.range}
                     </span>
                     {isCurrent && (
@@ -723,7 +714,7 @@ export function AnimateStoryCanvas() {
                     )}
                   </div>
                   <div className="mt-1.5 text-base font-medium text-[#141413]">{b.title}</div>
-                  <p className="mt-1 text-xs text-[#5c5d56] leading-relaxed">{b.caption}</p>
+                  <p className="mt-1 text-xs text-[#4f5149] leading-relaxed">{b.caption}</p>
                 </div>
 
                 <div className="mt-3 pt-2 border-t border-[#d4d4cc]/70 font-mono-code text-[11px] uppercase tracking-wider text-[#141413]">

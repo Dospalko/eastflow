@@ -87,11 +87,11 @@ export default function SluzbyPage() {
       {/* Hero */}
       <section className="border-b border-[#d4d4cc]">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-10 pt-14 sm:pt-20 pb-10">
-          <p className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e] mb-4">
+          <p className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e] mb-4">
             SLUŽBY A INŽINIERSKE MODULY · KOŠICE · PREŠOV
           </p>
           <h1 className="max-w-4xl text-4xl sm:text-6xl font-medium tracking-[-0.035em] leading-[1.04] text-[#141413]">
-            AI automatizácia navrhnutá pre <span className="text-[#7a7d6e]">reálnu prevádzku</span> a vaše ERP.
+            AI automatizácia navrhnutá pre <span className="text-[#585b4e]">reálnu prevádzku</span> a vaše ERP.
           </h1>
         </div>
 
@@ -119,7 +119,7 @@ export default function SluzbyPage() {
             <h2 className="text-2xl sm:text-4xl font-medium tracking-[-0.03em] text-[#141413]">
               Štyri moduly od mapovania po produkčnú linku
             </h2>
-            <span className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e]">
+            <span className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e]">
               04 ŠPECIALIZOVANÉ CELKY
             </span>
           </div>
@@ -150,7 +150,7 @@ export default function SluzbyPage() {
                 </div>
 
                 <div className="space-y-4 border-t border-[#d4d4cc] pt-4">
-                  <div className="font-mono-code text-[11px] uppercase tracking-wider text-[#7a7d6e]">
+                  <div className="font-mono-code text-[11px] uppercase tracking-wider text-[#585b4e]">
                     KĽÚČOVÉ VÝSTUPY PRE VAŠU FIRMU:
                   </div>
                   <ul className="space-y-2 text-xs sm:text-sm text-[#141413]">
@@ -175,7 +175,7 @@ export default function SluzbyPage() {
       <section className="border-b border-[#d4d4cc] py-14 sm:py-20 bg-[#eaeae4]/45">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-10 space-y-8">
           <div className="max-w-2xl space-y-3">
-            <span className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e]">
+            <span className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e]">
               TRANSPARENTNÝ MODEL SPOLUPRÁCE
             </span>
             <h2 className="text-2xl sm:text-4xl font-medium tracking-[-0.03em] text-[#141413]">
@@ -189,7 +189,7 @@ export default function SluzbyPage() {
           <div className="grid gap-4 lg:grid-cols-3">
             <div className="rounded-md border border-[#d4d4cc] bg-[#f4f4f0] p-6 sm:p-8 flex flex-col justify-between gap-6">
               <div className="space-y-3">
-                <span className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e]">
+                <span className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e]">
                   FÁZA 01 · VSTUP
                 </span>
                 <h3 className="text-xl font-medium text-[#141413]">Technický audit v prevádzke</h3>
@@ -226,7 +226,7 @@ export default function SluzbyPage() {
 
             <div className="rounded-md border border-[#d4d4cc] bg-[#f4f4f0] p-6 sm:p-8 flex flex-col justify-between gap-6">
               <div className="space-y-3">
-                <span className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e]">
+                <span className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e]">
                   FÁZA 03 · ROZŠÍRENIE
                 </span>
                 <h3 className="text-xl font-medium text-[#141413]">Plná prevádzka a SLA podpora</h3>

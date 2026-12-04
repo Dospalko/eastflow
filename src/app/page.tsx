@@ -66,7 +66,7 @@ export default function HomePage() {
       <section className="border-b border-[#d4d4cc]">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-10 pt-14 sm:pt-20 pb-10">
           <h1 className="max-w-4xl text-4xl sm:text-6xl lg:text-[68px] font-medium tracking-[-0.035em] leading-[1.03] text-[#141413]">
-            Zrýchlite <span className="text-[#7a7d6e]">firemné procesy</span> skôr, než vás spomalia.
+            Zrýchlite <span className="text-[#585b4e]">firemné procesy</span> skôr, než vás spomalia.
           </h1>
         </div>
 
@@ -124,7 +124,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-[1440px] px-5 sm:px-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
-              <span className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e]">
+              <span className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e]">
                 OD AUDITU PO PRODUKCIU
               </span>
               <h2 className="mt-1 text-2xl sm:text-4xl font-medium tracking-[-0.03em] text-[#141413]">
@@ -147,7 +147,7 @@ export default function HomePage() {
                 }`}
               >
                 <div className="space-y-4">
-                  <span className="font-mono-code text-xs text-[#7a7d6e]">{card.step}</span>
+                  <span className="font-mono-code text-xs text-[#585b4e]">{card.step}</span>
                   <p className="text-sm sm:text-[15px] text-[#5c5d56] leading-relaxed">
                     {card.body}
                   </p>
@@ -175,7 +175,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-[1440px] px-5 sm:px-10 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <span className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e]">
+              <span className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e]">
                 PROCEDURÁLNY PRÍBEH · CTH9191/ANIMATE
               </span>
               <h2 className="mt-1 text-2xl sm:text-4xl font-medium tracking-[-0.03em] text-[#141413]">
@@ -203,11 +203,11 @@ export default function HomePage() {
         <div className="mx-auto max-w-[1440px] grid lg:grid-cols-12">
           <div className="lg:col-span-8 p-6 sm:p-10 lg:border-r border-[#d4d4cc] flex flex-col justify-between gap-10">
             <div>
-              <p className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e] mb-4">
+              <p className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e] mb-4">
                 KOŠICE · PREŠOV · VÝROBNÉ A OBCHODNÉ FIRMY
               </p>
               <blockquote className="text-3xl sm:text-5xl font-medium tracking-[-0.03em] leading-[1.1] text-[#141413]">
-                „Namiesto polročnej analýzy sme za <span className="text-[#7a7d6e]">14 dní</span> mali funkčný automat na dodacie listy a dopyty priamo v našom ERP.“
+                „Namiesto polročnej analýzy sme za <span className="text-[#585b4e]">14 dní</span> mali funkčný automat na dodacie listy a dopyty priamo v našom ERP.“
               </blockquote>
             </div>
 
@@ -216,7 +216,7 @@ export default function HomePage() {
                 <div className="font-mono-code text-xs uppercase tracking-wider text-[#141413]">
                   MODEL SPOLUPRÁCE EASTFLOW
                 </div>
-                <div className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e]">
+                <div className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e]">
                   PRIAMY KONTAKT S VÝVOJÁRMI · BEZ OBCHODNÍKOV
                 </div>
               </div>
@@ -263,9 +263,9 @@ export default function HomePage() {
           <div className="lg:col-span-3 p-6 sm:p-10 lg:border-r border-[#d4d4cc] flex flex-col justify-between">
             <div>
               <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.03em] leading-[1.08] text-[#141413]">
-                Procesy <span className="text-[#7a7d6e]">zrýchlené</span> cez EastFlow
+                Procesy <span className="text-[#585b4e]">zrýchlené</span> cez EastFlow
               </h2>
-              <p className="mt-4 text-xs font-mono-code uppercase tracking-wider text-[#7a7d6e]">
+              <p className="mt-4 text-xs font-mono-code uppercase tracking-wider text-[#585b4e]">
                 03 TYPOVÉ NASADENIA
               </p>
             </div>
@@ -320,28 +320,28 @@ export default function HomePage() {
         </h2>
         <div className="mx-auto max-w-[1440px] grid sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#d4d4cc]">
           <div className="p-6 sm:p-8 space-y-2">
-            <span className="font-mono-code text-xs text-[#7a7d6e]">01</span>
+            <span className="font-mono-code text-xs text-[#585b4e]">01</span>
             <h3 className="text-base font-medium text-[#141413]">On-Premise alebo EÚ server</h3>
             <p className="text-xs sm:text-sm text-[#5c5d56]">
               Vaše faktúry, výkresy a zmluvy nikdy neopustia firemnú sieť ani neslúžia na tréning cudzích modelov.
             </p>
           </div>
           <div className="p-6 sm:p-8 space-y-2">
-            <span className="font-mono-code text-xs text-[#7a7d6e]">02</span>
+            <span className="font-mono-code text-xs text-[#585b4e]">02</span>
             <h3 className="text-base font-medium text-[#141413]">Pevná cena a termín</h3>
             <p className="text-xs sm:text-sm text-[#5c5d56]">
               Vopred dohodnutý rozsah 14-dňového pilota a merateľný cieľ úspory času pred začiatkom prác.
             </p>
           </div>
           <div className="p-6 sm:p-8 space-y-2">
-            <span className="font-mono-code text-xs text-[#7a7d6e]">03</span>
+            <span className="font-mono-code text-xs text-[#585b4e]">03</span>
             <h3 className="text-base font-medium text-[#141413]">Roly a auditný záznam</h3>
             <p className="text-xs sm:text-sm text-[#5c5d56]">
               Každý návrh AI je zaznamenaný spolu s menom pracovníka, ktorý zápis do ERP schválil.
             </p>
           </div>
           <div className="p-6 sm:p-8 space-y-2">
-            <span className="font-mono-code text-xs text-[#7a7d6e]">04</span>
+            <span className="font-mono-code text-xs text-[#585b4e]">04</span>
             <h3 className="text-base font-medium text-[#141413]">Osobne na východe</h3>
             <p className="text-xs sm:text-sm text-[#5c5d56]">
               Na stretnutie príde priamo vývojár, ktorý bude vaše riešenie navrhovať, programovať a školiť.
@@ -355,11 +355,11 @@ export default function HomePage() {
         <div className="mx-auto max-w-[1440px] grid lg:grid-cols-12">
           <div className="lg:col-span-6 p-6 sm:p-12 lg:border-r border-[#d4d4cc] flex flex-col justify-between gap-8">
             <div className="space-y-4">
-              <span className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e]">
+              <span className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e]">
                 ZAČNITE BEZ RIZIKA
               </span>
               <h2 id="audit-heading" className="text-3xl sm:text-5xl font-medium tracking-[-0.03em] leading-[1.08] text-[#141413]">
-                Objednať <span className="text-[#7a7d6e]">audit procesov</span> vo vašej firme.
+                Objednať <span className="text-[#585b4e]">audit procesov</span> vo vašej firme.
               </h2>
               <p className="text-base text-[#5c5d56] leading-relaxed max-w-lg">
                 Napíšte nám, ktoré oddelenie alebo ručné prepisovanie vás najviac brzdí. Stretneme sa na 30 minút online alebo osobne v Košiciach a Prešove.
@@ -368,15 +368,15 @@ export default function HomePage() {
 
             <dl className="grid grid-cols-3 gap-4 border-t border-[#d4d4cc] pt-6">
               <div>
-                <dt className="font-mono-code text-[11px] uppercase text-[#7a7d6e]">Stretnutie</dt>
+                <dt className="font-mono-code text-[11px] uppercase text-[#585b4e]">Stretnutie</dt>
                 <dd className="mt-1 text-base font-medium text-[#141413]">30 minút</dd>
               </div>
               <div>
-                <dt className="font-mono-code text-[11px] uppercase text-[#7a7d6e]">Pilot</dt>
+                <dt className="font-mono-code text-[11px] uppercase text-[#585b4e]">Pilot</dt>
                 <dd className="mt-1 text-base font-medium text-[#141413]">14 dní</dd>
               </div>
               <div>
-                <dt className="font-mono-code text-[11px] uppercase text-[#7a7d6e]">Región</dt>
+                <dt className="font-mono-code text-[11px] uppercase text-[#585b4e]">Región</dt>
                 <dd className="mt-1 text-base font-medium text-[#141413]">KE · PO</dd>
               </div>
             </dl>

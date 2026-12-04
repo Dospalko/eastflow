@@ -8,18 +8,18 @@ export default function NotFound() {
           <Link href="/" className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
             <span>eastflow</span>
           </Link>
-          <span className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e]">
+          <span className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e]">
             CHYBA 404 · STRÁNKA NENÁJDENÁ
           </span>
         </div>
       </div>
 
       <div className="mx-auto max-w-[1440px] w-full px-6 py-24 space-y-6">
-        <p className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e]">
+        <p className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e]">
           STAV · MIMO PÔDORYSU
         </p>
         <h1 className="text-4xl sm:text-6xl font-medium tracking-[-0.035em]">
-          Táto cesta v procese <span className="text-[#7a7d6e]">neexistuje.</span>
+          Táto cesta v procese <span className="text-[#585b4e]">neexistuje.</span>
         </h1>
         <p className="max-w-md text-[#5c5d56]">
           Skontrolujte adresu alebo sa vráťte na hlavný prehľad automatizácií EastFlow AI.
@@ -31,7 +31,7 @@ export default function NotFound() {
         </div>
       </div>
 
-      <div className="border-t border-[#d4d4cc] px-6 py-5 font-mono-code text-xs text-[#7a7d6e]">
+      <div className="border-t border-[#d4d4cc] px-6 py-5 font-mono-code text-xs text-[#585b4e]">
         <div className="mx-auto max-w-[1440px]">KOŠICE · PREŠOV · EASTFLOW AI</div>
       </div>
     </main>

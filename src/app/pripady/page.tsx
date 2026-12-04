@@ -86,11 +86,11 @@ export default function PripadyPage() {
       {/* Hero */}
       <section className="border-b border-[#d4d4cc]">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-10 pt-14 sm:pt-20 pb-10">
-          <p className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e] mb-4">
+          <p className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e] mb-4">
             OVERENÉ NASADENIA · KOŠICE · PREŠOV · MICHALOVCE
           </p>
           <h1 className="max-w-4xl text-4xl sm:text-6xl font-medium tracking-[-0.035em] leading-[1.04] text-[#141413]">
-            Merateľné výsledky v <span className="text-[#7a7d6e]">slovenských prevádzkach</span>.
+            Merateľné výsledky v <span className="text-[#585b4e]">slovenských prevádzkach</span>.
           </h1>
         </div>
 
@@ -118,7 +118,7 @@ export default function PripadyPage() {
             <h2 className="text-2xl sm:text-4xl font-medium tracking-[-0.03em] text-[#141413]">
               Tri hĺbkové štúdie z výroby a logistiky
             </h2>
-            <span className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e]">
+            <span className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e]">
               03 OVERENÉ IMPLEMENTÁCIE
             </span>
           </div>
@@ -153,7 +153,7 @@ export default function PripadyPage() {
 
                     <div className="grid gap-6 sm:grid-cols-2">
                       <div className="space-y-2">
-                        <div className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e]">
+                        <div className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e]">
                           PÔVODNÝ STAV V PREVÁDZKE
                         </div>
                         <p className="text-sm text-[#5c5d56] leading-relaxed">{cs.problem}</p>
@@ -171,7 +171,7 @@ export default function PripadyPage() {
                   <div className="lg:col-span-4 p-6 sm:p-8 bg-[#f4f4f0] flex flex-col justify-between gap-6">
                     <div className="grid grid-cols-2 gap-4 border-b border-[#d4d4cc] pb-6">
                       <div>
-                        <div className="font-mono-code text-[11px] uppercase text-[#7a7d6e]">
+                        <div className="font-mono-code text-[11px] uppercase text-[#585b4e]">
                           PRED NASADENÍM
                         </div>
                         <div className="mt-1 text-2xl font-medium text-[#5c5d56]">
@@ -189,7 +189,7 @@ export default function PripadyPage() {
                     </div>
 
                     <div className="space-y-2.5">
-                      <div className="font-mono-code text-[11px] uppercase tracking-wider text-[#7a7d6e]">
+                      <div className="font-mono-code text-[11px] uppercase tracking-wider text-[#585b4e]">
                         ZMERANÝ PRÍNOS:
                       </div>
                       <ul className="space-y-2 text-xs sm:text-sm text-[#141413]">

@@ -15,10 +15,10 @@ const STAGES: StageDef[] = [
   { id: 'warehouse', label: 'Konštrukcia a sklad', colorHex: '#f59e0b', colorNum: 0xf59e0b, total: 48 },
   { id: 'office', label: 'Prevádzka a obchod', colorHex: '#38bdf8', colorNum: 0x38bdf8, total: 52 },
   { id: 'erp', label: 'Serverovňa a ERP', colorHex: '#10b981', colorNum: 0x10b981, total: 44 },
-  { id: 'ai', label: 'AI jadro a prepojenia', colorHex: '#87f700', colorNum: 0x87f700, total: 40 },
+  { id: 'ai', label: 'AI jadro a ERP most', colorHex: '#87f700', colorNum: 0x87f700, total: 48 },
 ];
 
-const TOTAL_PARTS = STAGES.reduce((acc, s) => acc + s.total, 0);
+const DEFAULT_STAGE_TOTALS = STAGES.map((s) => s.total);
 
 interface Scenario {
   id: string;
@@ -135,11 +135,13 @@ export function Process3DScene() {
   const canvasHostRef = useRef<HTMLDivElement>(null);
   const [activeId, setActiveId] = useState<string>('erp');
   const [stageCounts, setStageCounts] = useState<number[]>([0, 0, 0, 0]);
+  const [stageTotals, setStageTotals] = useState<number[]>(DEFAULT_STAGE_TOTALS);
   const [phaseLabel, setPhaseLabel] = useState<string>('STAVBA Z PÔDORYSU');
   const restartRef = useRef<(() => void) | null>(null);
 
   const current = SCENARIOS.find((s) => s.id === activeId) ?? SCENARIOS[0];
   const placedTotal = stageCounts.reduce((a, b) => a + b, 0);
+  const totalParts = stageTotals.reduce((a, b) => a + b, 0);
 
   useEffect(() => {
     const container = canvasHostRef.current;
@@ -148,8 +150,8 @@ export function Process3DScene() {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x161615);
 
-    const width = container.clientWidth || 520;
-    const height = container.clientHeight || 420;
+    const width = Math.max(240, container.clientWidth || 320);
+    const height = Math.max(240, container.clientHeight || 340);
 
     const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
 
@@ -161,7 +163,11 @@ export function Process3DScene() {
     }
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(width, height);
+    renderer.setSize(width, height, false);
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    renderer.domElement.style.maxWidth = '100%';
+    renderer.domElement.style.display = 'block';
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.innerHTML = '';
@@ -379,14 +385,19 @@ export function Process3DScene() {
     waveRing.position.set(0.15, 0.02, 0.95);
     world.add(waveRing);
 
+    // Compute exact totals from the actual built parts array so HUD always sums 100% accurately
+    const actualTotals = [0, 0, 0, 0];
+    for (let i = 0; i < parts.length; i++) {
+      actualTotals[parts[i].stage]++;
+    }
+    setStageTotals(actualTotals);
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let manualReplay = false;
     let startTime = performance.now();
     const T_WAVE = 4.85;
-
-    restartRef.current = () => {
-      startTime = performance.now();
-      setStageCounts([0, 0, 0, 0]);
-      setPhaseLabel('1. STAVBA MODELU Z PÔDORYSU (WHITE CLAY)');
-    };
 
     let pointerX = 0;
     let pointerY = 0;
@@ -404,7 +415,7 @@ export function Process3DScene() {
       if (w > 0 && h > 0) {
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
-        renderer.setSize(w, h);
+        renderer.setSize(w, h, false);
       }
     });
     resizeObserver.observe(container);
@@ -412,14 +423,11 @@ export function Process3DScene() {
     let frameId = 0;
     let lastHudUpdate = 0;
 
-    const animate = (now: number) => {
-      frameId = requestAnimationFrame(animate);
-      const elapsed = (now - startTime) / 1000;
-
+    const renderAt = (elapsed: number, forceHud = false) => {
       // 1. Camera spiral: opens top-down on the 2D blueprint sketch, then spirals down into isometric 3D
       const camK = Math.min(1, Math.max(0, (elapsed - 0.15) / 4.6));
       const smoothK = camK * camK * (3 - 2 * camK);
-      const polar = 0.08 + smoothK * 0.78; // from almost top-down (0.08 rad) to isometric
+      const polar = 0.08 + smoothK * 0.78;
       const azim = -0.35 + smoothK * 0.55 + pointerX * 0.18;
       const dist = 10.6 - smoothK * 0.9;
 
@@ -430,7 +438,7 @@ export function Process3DScene() {
       );
       camera.lookAt(0, 0.2 * smoothK, 0);
 
-      // 2. Update each of the 184 parts
+      // 2. Update each built part
       const counts = [0, 0, 0, 0];
       const waveRadius = elapsed > T_WAVE ? (elapsed - T_WAVE) * 3.8 : -1;
 
@@ -449,7 +457,6 @@ export function Process3DScene() {
           p.mesh.scale.set(0.001, 0.001, 0.001);
         } else {
           counts[p.stage]++;
-          // Fast ease-out drop (0.28s)
           const dk = Math.min(1, dt / 0.28);
           const ease = 1 - Math.pow(1 - dk, 3);
           p.mesh.position.y = p.targetY + (1 - ease) * 1.4;
@@ -459,8 +466,6 @@ export function Process3DScene() {
             p.targetScale.z * ease
           );
 
-          // Colour logic from Nyxera0x/blueprint:
-          // Flash stage colour on landing -> settle to white clay -> material wave turns clay into real material
           if (waveRadius >= p.radialDist) {
             p.mat.color.copy(p.finalColor);
           } else if (dt < 0.35) {
@@ -473,7 +478,7 @@ export function Process3DScene() {
       }
 
       // 3. Live pulses after wave
-      const showPulses = elapsed > T_WAVE + 0.5;
+      const showPulses = elapsed > T_WAVE + 0.5 && !(prefersReduced && !manualReplay);
       livePulses.forEach((lp) => {
         lp.mesh.visible = showPulses;
         if (showPulses) {
@@ -482,8 +487,8 @@ export function Process3DScene() {
         }
       });
 
-      // Update React HUD at ~15fps to avoid unnecessary re-renders
-      if (now - lastHudUpdate > 65) {
+      const now = performance.now();
+      if (forceHud || now - lastHudUpdate > 65) {
         lastHudUpdate = now;
         setStageCounts(counts);
         if (elapsed < T_WAVE) {
@@ -498,7 +503,30 @@ export function Process3DScene() {
       renderer.render(scene, camera);
     };
 
-    frameId = requestAnimationFrame(animate);
+    const animate = (now: number) => {
+      const elapsed = (now - startTime) / 1000;
+      renderAt(elapsed, false);
+      if (prefersReduced && !manualReplay && elapsed >= T_WAVE + 1.8) {
+        return;
+      }
+      frameId = requestAnimationFrame(animate);
+    };
+
+    restartRef.current = () => {
+      manualReplay = true;
+      startTime = performance.now();
+      setStageCounts([0, 0, 0, 0]);
+      setPhaseLabel('1. STAVBA MODELU Z PÔDORYSU (WHITE CLAY)');
+      cancelAnimationFrame(frameId);
+      frameId = requestAnimationFrame(animate);
+    };
+
+    if (prefersReduced) {
+      // Static assembled view under reduced motion (no continuous movement)
+      renderAt(8.5, true);
+    } else {
+      frameId = requestAnimationFrame(animate);
+    }
 
     return () => {
       cancelAnimationFrame(frameId);
@@ -510,17 +538,17 @@ export function Process3DScene() {
   }, []);
 
   return (
-    <div className="rounded-xl bg-[#eaeae4] p-3 sm:p-5 border border-[#d4d4cc]">
+    <div className="rounded-xl bg-[#eaeae4] p-3 sm:p-5 border border-[#d4d4cc] overflow-hidden">
       <div className="rounded-lg border border-[#d4d4cc] bg-white overflow-hidden grid lg:grid-cols-12">
         {/* Column 1: Flow selector tree */}
-        <div className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-[#d4d4cc] bg-[#fafaf7] p-4 flex flex-col justify-between gap-4">
+        <div className="lg:col-span-3 min-w-0 border-b lg:border-b-0 lg:border-r border-[#d4d4cc] bg-[#fafaf7] p-4 flex flex-col justify-between gap-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="font-mono-code text-[11px] uppercase tracking-wider text-[#5c5d56]">
+              <span className="font-mono-code text-[11px] uppercase tracking-wider text-[#4f5149]">
                 Firemné toky
               </span>
               <span className="inline-flex items-center gap-1.5 font-mono-code text-[11px] text-[#141413]">
-                <span className="h-2 w-2 rounded-full bg-[#87f700]" aria-hidden="true" />
+                <span className="h-2 w-2 rounded-full bg-[#87f700] ring-1 ring-[#141413]/30" aria-hidden="true" />
                 LIVE
               </span>
             </div>
@@ -535,24 +563,24 @@ export function Process3DScene() {
                     role="tab"
                     aria-selected={selected}
                     onClick={() => setActiveId(item.id)}
-                    className={`w-full text-left rounded-md px-3 py-2.5 transition-colors cursor-pointer border ${
+                    className={`w-full text-left rounded-md px-3 py-2.5 transition-all cursor-pointer border ${
                       selected
-                        ? 'bg-white border-[#141413] text-[#141413]'
-                        : 'bg-transparent border-transparent text-[#5c5d56] hover:bg-[#eaeae4]/60 hover:text-[#141413]'
+                        ? 'bg-white border-[#141413] text-[#141413] hover:bg-[#fafaf7] hover:shadow-xs'
+                        : 'bg-transparent border-transparent text-[#4f5149] hover:bg-[#eaeae4]/80 hover:border-[#d4d4cc] hover:text-[#141413] hover:translate-x-[2px]'
                     }`}
                   >
-                    <div className="font-mono-code text-[10px] tracking-wider uppercase text-[#7a7d6e]">
+                    <div className="font-mono-code text-[10px] tracking-wider uppercase text-[#585b4e]">
                       {item.code} · {item.tag}
                     </div>
-                    <div className="text-xs sm:text-sm font-medium mt-0.5">{item.name}</div>
+                    <div className="text-xs sm:text-sm font-medium mt-0.5 text-[#141413]">{item.name}</div>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="rounded border border-[#d4d4cc] bg-[#f4f4f0] p-3">
-            <div className="font-mono-code text-[10px] uppercase tracking-wider text-[#5c5d56]">
+          <div className="rounded border border-[#d4d4cc] bg-[#f4f4f0] p-3 min-w-0">
+            <div className="font-mono-code text-[10px] uppercase tracking-wider text-[#4f5149]">
               Vstupný súbor
             </div>
             <div className="font-mono-code text-xs text-[#141413] mt-1 truncate">
@@ -562,106 +590,113 @@ export function Process3DScene() {
         </div>
 
         {/* Column 2: Structured extraction & verification pane */}
-        <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[#d4d4cc] p-5 flex flex-col justify-between gap-5">
-          <div>
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#e5e5e0]">
-              <div>
-                <span className="font-mono-code text-[11px] uppercase tracking-wider text-[#7a7d6e]">
+        <div className="lg:col-span-4 min-w-0 border-b lg:border-b-0 lg:border-r border-[#d4d4cc] p-5 flex flex-col justify-between gap-5">
+          <div className="min-w-0">
+            <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#e5e5e0]">
+              <div className="min-w-0">
+                <span className="font-mono-code text-[11px] uppercase tracking-wider text-[#585b4e]">
                   {current.tag}
                 </span>
-                <h2 className="text-base font-medium text-[#141413] mt-0.5">{current.name}</h2>
+                <h2 className="text-base font-medium text-[#141413] mt-0.5 break-words">{current.name}</h2>
               </div>
-              <span className="rounded bg-[#87f700] px-2 py-0.5 font-mono-code text-[11px] font-medium text-[#141413]">
+              <span className="rounded bg-[#87f700] px-2 py-0.5 font-mono-code text-[11px] font-medium text-[#141413] shrink-0">
                 OVERENÉ
               </span>
             </div>
 
-            <dl className="divide-y divide-[#ecece6] mt-2">
+            <ul className="divide-y divide-[#ecece6] mt-2">
               {current.extractedFields.map((row) => (
-                <div key={row.k} className="py-2.5 flex items-start justify-between gap-3 text-xs">
-                  <div>
-                    <dt className="font-mono-code text-[11px] text-[#7a7d6e]">{row.k}</dt>
-                    <dd className="text-[#141413] font-medium mt-0.5">{row.v}</dd>
+                <li key={row.k} className="py-2.5 flex items-start justify-between gap-3 text-xs">
+                  <div className="min-w-0">
+                    <div className="font-mono-code text-[11px] text-[#585b4e]">{row.k}</div>
+                    <div className="text-[#141413] font-medium mt-0.5 break-words">{row.v}</div>
                   </div>
-                  <span className="rounded border border-[#d4d4cc] bg-[#f4f4f0] px-1.5 py-0.5 font-mono-code text-[10px] text-[#141413] shrink-0">
+                  <span className="rounded border border-[#d4d4cc] bg-[#f4f4f0] px-1.5 py-0.5 font-mono-code text-[10px] text-[#141413] shrink-0 whitespace-nowrap">
                     {row.status}
                   </span>
-                </div>
+                </li>
               ))}
-            </dl>
+            </ul>
           </div>
 
-          <p className="text-xs text-[#5c5d56] border-t border-[#e5e5e0] pt-3">
+          <p className="text-xs text-[#4f5149] border-t border-[#e5e5e0] pt-3 leading-relaxed">
             {current.resultNote}
           </p>
         </div>
 
-        {/* Column 3: Nyxera0x/blueprint Self-Building 3D Facility + HUD Parts Counter */}
-        <div className="lg:col-span-5 bg-[#161615] flex flex-col justify-between relative">
-          <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10">
-            <span className="font-mono-code text-[10px] uppercase tracking-wider text-white/70">
+        {/* Column 3: Nyxera0x/blueprint Self-Building 3D Facility + Clean Non-Overlapping HUD Footer */}
+        <div className="lg:col-span-5 min-w-0 bg-[#161615] flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-white/10">
+            <span className="font-mono-code text-[10px] uppercase tracking-wider text-white/75 truncate">
               {phaseLabel}
             </span>
             <button
               type="button"
               onClick={() => restartRef.current?.()}
-              className="rounded bg-white/10 hover:bg-white/20 px-2 py-0.5 font-mono-code text-[10px] uppercase tracking-wider text-[#87f700] transition-colors cursor-pointer"
+              className="inline-flex items-center min-h-[28px] rounded bg-white/10 hover:bg-white/20 hover:-translate-y-[1px] px-2.5 font-mono-code text-[10px] uppercase tracking-wider text-[#87f700] transition-all cursor-pointer whitespace-nowrap shrink-0"
             >
               Prehrať 3D stavbu ↻
             </button>
           </div>
 
-          <div className="relative">
+          <div className="relative w-full max-w-full overflow-hidden">
             <div
               ref={canvasHostRef}
-              className="h-[340px] sm:h-[380px] w-full cursor-grab active:cursor-grabbing"
+              className="h-[260px] sm:h-[300px] w-full max-w-full overflow-hidden cursor-grab active:cursor-grabbing"
               role="img"
-              aria-label="3D model firemnej prevádzky, ktorý sa skladá zo 184 častí priamo na pôdoryse podľa Nyxera0x blueprint"
+              aria-label="3D model firemnej prevádzky, ktorý sa skladá z konštrukčných častí priamo na pôdoryse podľa Nyxera0x blueprint"
             />
+          </div>
 
-            {/* Nyxera0x/blueprint HUD Parts Counter Card (top-left overlay) */}
-            <div className="pointer-events-none absolute left-2.5 top-2.5 w-[205px] rounded-xl bg-[#0e1014]/80 backdrop-blur-md border border-white/10 p-2.5 text-white">
-              <div className="font-mono-code text-[10px] font-semibold tracking-wider text-white/90">
-                PREVÁDZKA · KOŠICE
+          {/* Non-overlapping Architectural Parts Telemetry Bar */}
+          <div className="border-t border-white/10 bg-[#101114] px-4 py-3 text-white">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2.5 border-b border-white/10">
+              <div>
+                <div className="font-mono-code text-[10px] font-semibold tracking-wider text-white/95">
+                  PREVÁDZKA · KOŠICE
+                </div>
+                <div className="font-mono-code text-[10px] text-white/60">
+                  24.0 × 16.0 m · zo skice procesu
+                </div>
               </div>
-              <div className="font-mono-code text-[9px] text-white/55">
-                24.0 × 16.0 m · zo skice procesu
-              </div>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="text-2xl font-semibold tracking-tight text-white">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-xl font-semibold tracking-tight text-[#87f700]">
                   {placedTotal}
                 </span>
-                <span className="font-mono-code text-[10px] text-white/55">
-                  z {TOTAL_PARTS} častí
+                <span className="font-mono-code text-[10px] text-white/70">
+                  z {totalParts} častí
                 </span>
               </div>
+            </div>
 
-              <div className="mt-2 space-y-1.5">
-                {STAGES.map((st, idx) => {
-                  const count = stageCounts[idx] ?? 0;
-                  const pct = Math.min(100, Math.round((count / st.total) * 100));
-                  return (
-                    <div key={st.id} className="grid grid-cols-12 items-center gap-1.5 text-[10px]">
-                      <div className="col-span-7 flex items-center gap-1.5 truncate">
+            <div className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2">
+              {STAGES.map((st, idx) => {
+                const count = stageCounts[idx] ?? 0;
+                const stageTotal = stageTotals[idx] ?? st.total;
+                const pct = stageTotal > 0 ? Math.min(100, Math.round((count / stageTotal) * 100)) : 0;
+                return (
+                  <div key={st.id} className="space-y-1 min-w-0">
+                    <div className="flex items-center justify-between gap-1.5 text-[10px]">
+                      <span className="flex items-center gap-1.5 text-white/90 truncate">
                         <span
                           className="h-2 w-2 rounded-full shrink-0"
                           style={{ backgroundColor: st.colorHex }}
                         />
-                        <span className="truncate text-white/85">{st.label}</span>
-                      </div>
-                      <span className="col-span-2 text-right font-mono-code text-[9px] text-white/75">
-                        {count}
+                        <span className="truncate">{st.label}</span>
                       </span>
-                      <div className="col-span-3 h-1 rounded-full bg-white/15 overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all duration-150"
-                          style={{ width: `${pct}%`, backgroundColor: st.colorHex }}
-                        />
-                      </div>
+                      <span className="font-mono-code text-[10px] text-white/75 shrink-0">
+                        {count}/{stageTotal}
+                      </span>
                     </div>
-                  );
-                })}
-              </div>
+                    <div className="h-1 rounded-full bg-white/15 overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all duration-150"
+                        style={{ width: `${pct}%`, backgroundColor: st.colorHex }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

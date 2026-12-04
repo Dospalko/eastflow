@@ -65,11 +65,11 @@ export default function PostupPage() {
       {/* Hero */}
       <section className="border-b border-[#d4d4cc]">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-10 pt-14 sm:pt-20 pb-10">
-          <p className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e] mb-4">
+          <p className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e] mb-4">
             HARMONOGRAM 14 DNÍ · PROCEDURÁLNA 2D &amp; 3D VIZUALIZÁCIA
           </p>
           <h1 className="max-w-4xl text-4xl sm:text-6xl font-medium tracking-[-0.035em] leading-[1.04] text-[#141413]">
-            Od kopy papierov po <span className="text-[#7a7d6e]">schválený zápis v ERP</span> za 14 dní.
+            Od kopy papierov po <span className="text-[#585b4e]">schválený zápis v ERP</span> za 14 dní.
           </h1>
         </div>
 
@@ -95,7 +95,7 @@ export default function PostupPage() {
         <div className="mx-auto max-w-[1440px] px-5 sm:px-10 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
-              <span className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e]">
+              <span className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e]">
                 INTERAKTÍVNY PRÍBEH · 4 SCÉNY (0.0S - 16.0S)
               </span>
               <h2 className="mt-1 text-2xl sm:text-4xl font-medium tracking-[-0.03em] text-[#141413]">
@@ -115,7 +115,7 @@ export default function PostupPage() {
       <section className="border-b border-[#d4d4cc] py-14 sm:py-20 bg-[#eaeae4]/40">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-10 space-y-8">
           <div className="max-w-2xl space-y-2">
-            <span className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e]">
+            <span className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e]">
               INŽINIERSKY PLÁN
             </span>
             <h2 className="text-2xl sm:text-4xl font-medium tracking-[-0.03em] text-[#141413]">
@@ -152,15 +152,15 @@ export default function PostupPage() {
         <div className="mx-auto max-w-[1440px] px-5 sm:px-10 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <span className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e]">
-                3D ARCHITEKTONICKÝ MODEL · 184 KONŠTRUKČNÝCH DIELOV
+              <span className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e]">
+                3D ARCHITEKTONICKÝ MODEL · NYXERA0X/BLUEPRINT
               </span>
               <h2 className="mt-1 text-2xl sm:text-4xl font-medium tracking-[-0.03em] text-[#141413]">
                 3D simulácia dátového toku vo výrobnej hale
               </h2>
             </div>
-            <p className="text-xs sm:text-sm text-[#5c5d56]">
-              Prepínajte medzi 4 prevádzkovými scenármi v ľavom stĺpci a sledujte živú 3D stavbu prevádzky.
+            <p className="text-xs sm:text-sm text-[#4f5149]">
+              Prepínajte medzi 3 prevádzkovými scenármi v ľavom stĺpci a sledujte živú 3D stavbu prevádzky.
             </p>
           </div>
 

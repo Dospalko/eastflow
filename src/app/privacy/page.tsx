@@ -21,7 +21,7 @@ export default function PrivacyPage() {
     <SiteShell activePath="/privacy/">
       <div className="mx-auto max-w-3xl px-6 py-20 space-y-8">
         <div className="space-y-2">
-          <p className="font-mono-code text-xs uppercase tracking-wider text-[#7a7d6e]">
+          <p className="font-mono-code text-xs uppercase tracking-wider text-[#585b4e]">
             PRÁVNE INFORMÁCIE · EASTFLOW AI
           </p>
           <h1 className="text-3xl sm:text-4xl font-medium tracking-[-0.025em] text-[#141413]">
