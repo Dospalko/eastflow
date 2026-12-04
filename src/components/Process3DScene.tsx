@@ -408,6 +408,10 @@ export function Process3DScene() {
     };
     container.addEventListener('pointermove', onPointerMove);
 
+    let frameId = 0;
+    let lastHudUpdate = 0;
+    let lastRenderedElapsed = 8.5;
+
     const resizeObserver = new ResizeObserver(() => {
       if (!container) return;
       const w = container.clientWidth;
@@ -416,14 +420,13 @@ export function Process3DScene() {
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h, false);
+        renderAt(lastRenderedElapsed, false);
       }
     });
     resizeObserver.observe(container);
 
-    let frameId = 0;
-    let lastHudUpdate = 0;
-
     const renderAt = (elapsed: number, forceHud = false) => {
+      lastRenderedElapsed = elapsed;
       // 1. Camera spiral: opens top-down on the 2D blueprint sketch, then spirals down into isometric 3D
       const camK = Math.min(1, Math.max(0, (elapsed - 0.15) / 4.6));
       const smoothK = camK * camK * (3 - 2 * camK);
@@ -669,7 +672,7 @@ export function Process3DScene() {
               </div>
             </div>
 
-            <div className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2">
+            <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
               {STAGES.map((st, idx) => {
                 const count = stageCounts[idx] ?? 0;
                 const stageTotal = stageTotals[idx] ?? st.total;

@@ -254,6 +254,8 @@ export function AnimateStoryCanvas() {
   const soundRef = useRef(false);
   const lastBeatSoundRef = useRef(-1);
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const renderNowRef = useRef<(() => void) | null>(null);
+  const startLoopRef = useRef<(() => void) | null>(null);
 
   const triggerBeatChime = (beatIdx: number) => {
     if (!soundRef.current || typeof window === 'undefined') return;
@@ -289,15 +291,22 @@ export function AnimateStoryCanvas() {
   const jumpToBeat = (beatIdx: number) => {
     const targetTime = BEATS[beatIdx].tStart + 1.4;
     timeRef.current = targetTime;
+    lastBeatSoundRef.current = beatIdx;
     setActiveBeat(beatIdx);
     setTimeDisplay(targetTime.toFixed(1));
+    renderNowRef.current?.();
     triggerBeatChime(beatIdx);
   };
 
   const togglePlay = () => {
-    const next = !isPlaying;
+    const next = !playingRef.current;
     playingRef.current = next;
     setIsPlaying(next);
+    if (next) {
+      startLoopRef.current?.();
+    } else {
+      renderNowRef.current?.();
+    }
   };
 
   const toggleSound = () => {
@@ -599,7 +608,19 @@ export function AnimateStoryCanvas() {
 
       if (playingRef.current) {
         rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
       }
+    };
+
+    renderNowRef.current = () => {
+      renderFrame(timeRef.current);
+    };
+
+    startLoopRef.current = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      lastTs = performance.now();
+      rafId = requestAnimationFrame(tick);
     };
 
     // Draw initial frame immediately even when paused under reduced motion
@@ -612,10 +633,12 @@ export function AnimateStoryCanvas() {
     window.addEventListener('resize', onResize);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
+      renderNowRef.current = null;
+      startLoopRef.current = null;
       window.removeEventListener('resize', onResize);
     };
-  }, [isPlaying, activeBeat]);
+  }, []);
 
   const beat = BEATS[activeBeat] ?? BEATS[0];
 
